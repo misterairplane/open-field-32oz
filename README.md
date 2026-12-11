@@ -51,7 +51,7 @@ The unit's sound list gets eight 32oz sounds, one per kit: deep, dust, metal, ti
 
 ## What was tested
 
-In the emulator only (op1emu running the unit's firmware), not yet on a unit:
+On misterairplane’s OP-1F:
 
 - The pack loads, its page is made and stands in; 32oz picked from the engine list; the play page, all advanced pages, shift labels, morph, side picking and naming (edit, keep) driven by keys and knobs and looked at on screen.
 - Load kit (page 9), page 8 at 0 in the factory kits, the new key layout (snare 2 on the G sharp, bass on the top E), and a choke group set with shift and blue, looked at on screen. A closed hat and an open hat in group 1: the open hat's tail is gone within 30 ms of the closed hat, by the fade.
