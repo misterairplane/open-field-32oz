@@ -1,0 +1,125 @@
+{
+  "about": "32oz: a drum synthesizer, the PO-32's voice (after libpo, Eric Lewis, MIT) in fixed point. A synth engine of level 9 with its own page (level 10): 24 drum sounds a kit, one a key, each with an A and a B side of all 21 values, a morph between them and a choke group; a play page of four values and nine advanced pages; the kits kept with each synth sound (level 7); eight factory kits as sounds of the unit's list. No place of the firmware; needs the base.",
+  "name": "32oz",
+  "version": 1,
+  "interface": 1,
+  "build": "build_32oz",
+  "sources": [
+    "32oz/32oz.cpp",
+    "32oz/32oz_card.s",
+    "32oz/32oz_pictures.s"
+  ],
+  "works_with": [],
+  "serves": [],
+  "exports": [],
+  "pictures": [
+    {
+      "name": "32oz-page.svg",
+      "file": "32oz/32oz.svg.make"
+    }
+  ],
+  "card": {
+    "level": 10,
+    "frame": "oz32_page_frame",
+    "pick": null,
+    "pictures": true,
+    "input": "oz32_input",
+    "folders": [],
+    "asks": [
+      {
+        "kind": "engine",
+        "name": "32oz",
+        "stereo": false,
+        "cycles": 40000,
+        "voice_bytes": 512,
+        "voice_align": 4,
+        "render": "oz32_voice_render",
+        "reset": "oz32_reset",
+        "shown": "oz32_shown",
+        "params": [
+          {
+            "name": "kit",
+            "low": 0,
+            "high": 7,
+            "start": 0
+          }
+        ],
+        "sounds": [
+          {
+            "name": "deep",
+            "file": "kit-deep.json"
+          },
+          {
+            "name": "dust",
+            "file": "kit-dust.json"
+          },
+          {
+            "name": "metal",
+            "file": "kit-metal.json"
+          },
+          {
+            "name": "tight",
+            "file": "kit-tight.json"
+          },
+          {
+            "name": "boom",
+            "file": "kit-boom.json"
+          },
+          {
+            "name": "glass",
+            "file": "kit-glass.json"
+          },
+          {
+            "name": "noise",
+            "file": "kit-noise.json"
+          },
+          {
+            "name": "lo-fi",
+            "file": "kit-lo-fi.json"
+          }
+        ]
+      },
+      {
+        "kind": "keeps",
+        "name": "32oz",
+        "changed": "oz32_changed",
+        "keys": [
+          {
+            "name": "32oz_a",
+            "files": [
+              "synth"
+            ]
+          },
+          {
+            "name": "32oz_b",
+            "files": [
+              "synth"
+            ]
+          },
+          {
+            "name": "32oz_c",
+            "files": [
+              "synth"
+            ]
+          },
+          {
+            "name": "32oz_n",
+            "files": [
+              "synth"
+            ]
+          },
+          {
+            "name": "32oz_x",
+            "files": [
+              "synth"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "marks": [],
+  "named": true,
+  "sum": true,
+  "path": null
+}

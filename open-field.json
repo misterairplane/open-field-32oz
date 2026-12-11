@@ -1,0 +1,8 @@
+{
+ "about": "What of open-field 32oz is built with, and nothing else of it: its tools, its linker scripts, the base's card header and the profile of OS 1.7.3, at this commit of open-field's main. build.py takes them from a checkout's history. 32oz changes no place of the firmware, so it is built with open-field's own profile (profiles/op1f-1.7.3.json).",
+ "repository": "https://github.com/LaP0573/open-field",
+ "commit": "236ad76f7af94bca30427faa0749b332fd6b90bd",
+ "headers": [
+  "module/build_r6e_card.h"
+ ]
+}

@@ -1,0 +1,1 @@
+{"op1f_engine": "32oz", "adsr": [64, 16320, 32767, 2048, 4000, 64, 6144, 23000], "fx_active": false, "fx_params": [8000, 8000, 8000, 8000, 0, 0, 0, 0], "fx_type": "delay", "knobs": [23405, 0, 0, 0, 0, 0, 0, 0], "lfo_active": false, "lfo_params": [9280, 32606, 1296, 9200, 0, 0, 0, 0], "lfo_type": "value", "name": "glass", "octave": 0, "synth_version": 3, "type": "dsynth"}
