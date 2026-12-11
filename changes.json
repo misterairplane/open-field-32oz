@@ -1,0 +1,12 @@
+{
+  "changes": [
+    {
+      "version": 1,
+      "date": "2026-12-11",
+      "items": [
+        "A PO-32-style drum synth engine: 24 sounds a kit, each with an A and a B side and a morph between them.",
+        "Choke groups, nine pages of sound editing, and eight factory kits in the sound browser's 32oz folder."
+      ]
+    }
+  ]
+}
