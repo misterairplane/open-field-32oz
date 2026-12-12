@@ -1,16 +1,16 @@
 # 32oz
 
-A PO-32-style drum synth engine: 24 drum sounds across the keys, each with an A and a B side and a morph between them, choke groups and eight factory kits.
+A PO-32-style drum engine: 24 drum sounds across the keys, each with an A and a B side and a morph between them, choke groups and eight factory kits.
 
 ![32oz](thumbs/32oz.png)
 
 ## Pick it
 
-On a synth track, hold `shift` and press `T1` for the engine list, and pick **32oz**. Or open the sound browser: the **32oz** folder holds the eight kits, deep, dust, metal, tight, boom, glass, noise and lo-fi.
+On a drum track, hold `shift` and press `T1` for the drum engine list, and pick **32oz**, next to dbox. If the track plays dbox, pick any drum kit first. The kit stays underneath, unheard, and comes back if you pick it again. The eight factory kits, deep, dust, metal, tight, boom, glass, noise and lo-fi, load from the ninth advanced page.
 
 Each key plays its own sound, from the lowest F: kick, kick 2, snare, snare 2, rim, clap, tambo, toms, hats, ride, metal, crash, congas, clave, blip, zap, burst, sweep and bass. The key you play last is the one the page edits.
 
-> Keep portamento at 0, so notes from a sequencer land on their own sound.
+> Harder notes are louder. The drum track's level, effect (`T3`), LFO (`T4`) and sequencers work on 32oz as on any drum kit.
 
 ## The play page
 
@@ -50,4 +50,4 @@ Press `T4`. `blue` moves the cursor, `ochre` picks the letter, `orange` makes ro
 
 ## Kits are kept
 
-Your edits are saved with the synth sound half a second after you make them, so each slot keeps its own kit.
+Your edits are saved with the drum sound half a second after you make them, so each slot keeps its own kit.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Make 32oz's eight factory kits: 32oz/32oz_kits.h (what the engine loads into a sound when it holds no kit of
-its own yet) and the eight sounds of the unit's list that pick them (32oz/kit-*.json).
+"""Make 32oz's eight factory kits: 32oz/32oz_kits.h (what the engine loads into a drum sound when it holds no kit
+of its own yet, and what its ninth page loads).
 
     python3 -I tools/gen_32oz_kits.py
 
@@ -178,18 +178,7 @@ def main():
     lines.append("};")
     with open(OUT_H, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
-    # The unit's sounds: a poly synth sound whose one value picks the kit; the envelope open, a release that lets a
-    # long hit ring, no glide.
-    for i, (name, _) in enumerate(kits):
-        knob = round(i * 32767 / (len(kits) - 1))
-        preset = {"op1f_engine": "32oz", "adsr": [64, 16320, 32767, 2048, 4000, 64, 6144, 23000],
-                  "fx_active": False, "fx_params": [8000, 8000, 8000, 8000, 0, 0, 0, 0], "fx_type": "delay",
-                  "knobs": [knob, 0, 0, 0, 0, 0, 0, 0], "lfo_active": False,
-                  "lfo_params": [9280, 32606, 1296, 9200, 0, 0, 0, 0], "lfo_type": "value", "name": name,
-                  "octave": 0, "synth_version": 3, "type": "dsynth"}
-        with open(os.path.join(OUT_DIR, "kit-%s.json" % name), "w", encoding="utf-8", newline="\n") as f:
-            f.write(json.dumps(preset) + "\n")
-    print("wrote", os.path.relpath(OUT_H), "and %d sounds" % len(kits))
+    print("wrote", os.path.relpath(OUT_H))
 
 
 if __name__ == "__main__":

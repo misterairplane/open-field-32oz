@@ -9,7 +9,7 @@
 .global op1f_art_32oz
 .type op1f_art_32oz, STT_OBJECT
 op1f_art_32oz:
-    .long 0x31545241, 1, 4447, 1
+    .long 0x31545241, 1, 4447, 2
     .ascii "32oz"
     .fill 12, 1, 0
 .global op1f_art_32oz_path
