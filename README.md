@@ -1,6 +1,6 @@
 # 32oz
 
-**A drum synth engine for the OP-1 Field, after the PO-32's drum voice.** 24 drum sounds across the keyboard, each with an A and a B side and a morph between them, and a choke group; eight factory kits; nine pages of every value the voice has.
+**A drum synth engine for the OP-1 Field, after the PO-32's drum voice.** 24 drum sounds across the keyboard, each with an A and a B side and a morph between them, and a choke group; nine factory kits; nine pages of every value the voice has.
 
 32oz is a pack for [open-field](https://github.com/LaP0573/open-field), on an OP-1 Field running **OS 1.7.3**. A card of level 10 with a drum engine that sounds (base 63 or later): it stands in the drum's engine list (shift + T1 on a drum sound) as `32oz`, beside dbox and the drum sampler's kits. The voice is a fixed-point port of Eric Lewis's [libpo](https://github.com/ericlewis/libpo) synth, checked against it on a computer.
 
@@ -43,13 +43,13 @@ T1 opens them; T2 and T3 go back and forth, T1 goes back to play, T4 names the s
 6. **mix and level**: balance, drive, level
 7. **eq**: freq, gain
 8. **velocity**: how much velocity moves the tone's level, the noise's level and the pitch mod's depth (libpo's, as the PO-32's: tone and noise are loudness, mod is the pitch sweep; 0 in the factory kits). At 0, 32oz plays every hit at full level; the unit itself still scales each voice by its velocity after the engine, as it does for every engine, with the curve picked on the SYS page
-9. **load kit**: ochre picks one of the eight factory kits; an ochre click loads it into this drum sound, replacing all 24 sounds
+9. **load kit**: ochre picks one of the nine factory kits; an ochre click loads it into this drum sound, replacing all 24 sounds
 
 **Naming** (T4): blue moves the cursor, ochre picks the letter, orange makes room or takes a letter away. T1 keeps the name, T4 cancels. 23 letters at most.
 
 ## Kits
 
-The eight factory kits, deep, dust, metal, tight, boom, glass, noise and lo-fi, load from page 9 (a drum engine has no sounds of its own in the sound browser). A drum sound that holds no 32oz kit yet plays deep. A drum slot holds its own edited kit and keeps it (open-field's keeps, under `32oz_*`), saved half a second after an edit. A kit kept before choke groups existed reads with no choke, and keeps its old key order: load a factory kit from page 9 to get the new layout.
+The nine factory kits, sensible, deep, dust, metal, tight, boom, glass, noise and lo-fi, load from page 9 (a drum engine has no sounds of its own in the sound browser). A drum sound that holds no 32oz kit yet plays sensible: deep with each sound's level balanced by ear on an OP-1 Field (the A sides; the B sides are deep's). A drum slot holds its own edited kit and keeps it (open-field's keeps, under `32oz_*`), saved half a second after an edit. A kit kept before choke groups existed reads with no choke, and keeps its old key order: load a factory kit from page 9 to get the new layout.
 
 ## What was tested
 

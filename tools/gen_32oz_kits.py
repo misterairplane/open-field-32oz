@@ -138,6 +138,16 @@ def lofi(s):
 KITS = [("deep", deep), ("dust", dust), ("metal", metal), ("tight", tight), ("boom", boom), ("glass", glass),
         ("noise", noise), ("lo-fi", lofi)]
 
+# sensible, the first kit (the one a drum sound gets when it holds no 32oz kit): deep, with each sound's A-side level
+# balanced by ear on an OP-1 Field, 0 to 4095 as the unit keeps them. Its B sides are deep's.
+SENSIBLE_LEVEL_A = [3235, 3517, 3726, 3153, 3357, 3357, 3357, 3357, 3194, 3517, 3112, 3276, 3235, 2048, 2907, 2580,
+                    2989, 3235, 3276, 3317, 2826, 3071, 2826, 3030]
+LEVEL = KEYS.index("level")
+
+
+def open12(v):
+    return (v << 4) | (v >> 4)                    # 0 .. 255 to 0 .. 4095, as the unit opens a value
+
 def clamp01(v):
     return 0.0 if v < 0 else 1.0 if v > 1 else v
 
@@ -161,12 +171,18 @@ def make_kit(character):
 
 def main():
     kits = [(n, make_kit(c)) for n, c in KITS]
-    lines = ["// Made by tools/gen_32oz_kits.py: never edit by hand. 32oz's eight factory kits: 24 sounds each, A and B,",
-             "// the PO-32 voice's 21 values in libpo's order, 0 to 255 (the unit opens them to 0 to 4095); each sound's",
-             "// choke group.",
+    levels = [[(open12(a[LEVEL]), open12(b[LEVEL])) for _, a, b in sounds] for _, sounds in kits]
+    deep_sounds = kits[0][1]
+    kits.insert(0, ("sensible", [(n, a[:LEVEL] + [la >> 4] + a[LEVEL + 1:], b)
+                                 for (n, a, b), la in zip(deep_sounds, SENSIBLE_LEVEL_A)]))
+    levels.insert(0, [(la, levels[0][i][1]) for i, la in enumerate(SENSIBLE_LEVEL_A)])
+    lines = ["// Made by tools/gen_32oz_kits.py: never edit by hand. 32oz's factory kits: 24 sounds each, A and B, the",
+             "// PO-32 voice's 21 values in libpo's order, 0 to 255 (the unit opens them to 0 to 4095); each sound's level",
+             "// of A and B at the unit's own 0 to 4095 (OZ32_LEVEL, in place of the level of OZ32_KIT); each sound's",
+             "// choke group. The first kit is the one a drum sound gets when it holds no 32oz kit.",
              "#pragma once",
              "enum { OZ32_KITS = %d, OZ32_SOUNDS = 24 };" % len(kits),
-             "static const char OZ32_KIT_NAMES[OZ32_KITS][8] = {%s};" % ", ".join('"%s"' % n for n, _ in kits),
+             "static const char OZ32_KIT_NAMES[OZ32_KITS][12] = {%s};" % ", ".join('"%s"' % n for n, _ in kits),
              "static const char OZ32_SOUND_NAMES[OZ32_SOUNDS][12] = {%s};" % ", ".join('"%s"' % s[0] for s in kits[0][1]),
              "static const unsigned char OZ32_CHOKE[OZ32_SOUNDS] = {%s};" % ", ".join(map(str, CHOKE)),
              "static const unsigned char OZ32_KIT[OZ32_KITS][OZ32_SOUNDS][2][%d] = {" % len(KEYS)]
@@ -176,6 +192,11 @@ def main():
             lines.append("        {{%s}, {%s}},   // %s" % (", ".join(map(str, a)), ", ".join(map(str, b)), sname))
         lines.append("    },")
     lines.append("};")
+    lines.append("static const unsigned short OZ32_LEVEL[OZ32_KITS][OZ32_SOUNDS][2] = {")
+    for (name, _), lv in zip(kits, levels):
+        lines.append("    {%s},   // %s" % (", ".join("{%d, %d}" % p for p in lv), name))
+    lines.append("};")
+    lines.append("enum { OZ32_LEVEL_AT = %d };" % LEVEL)
     with open(OUT_H, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
     print("wrote", os.path.relpath(OUT_H))

@@ -63,6 +63,8 @@ static void factory(u32 slot, u32 which) {
             d.a[i] = (u16)((a << 4) | (a >> 4));     // 0 .. 255 to 0 .. 4095
             d.b[i] = (u16)((b << 4) | (b >> 4));
         }
+        d.a[OZ32_LEVEL_AT] = OZ32_LEVEL[which][s][0];  // the levels at the unit's own 0 .. 4095
+        d.b[OZ32_LEVEL_AT] = OZ32_LEVEL[which][s][1];
         d.morph = 0;
         d.choke = OZ32_CHOKE[s];
         u32 n = 0;

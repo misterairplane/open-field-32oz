@@ -1,12 +1,12 @@
 # 32oz
 
-A PO-32-style drum engine: 24 drum sounds across the keys, each with an A and a B side and a morph between them, choke groups and eight factory kits.
+A PO-32-style drum engine: 24 drum sounds across the keys, each with an A and a B side and a morph between them, choke groups and nine factory kits.
 
 ![32oz](thumbs/32oz.png)
 
 ## Pick it
 
-On a drum track, hold `shift` and press `T1` for the drum engine list, and pick **32oz**, next to dbox. If the track plays dbox, pick any drum kit first. The kit stays underneath, unheard, and comes back if you pick it again. The eight factory kits, deep, dust, metal, tight, boom, glass, noise and lo-fi, load from the ninth advanced page.
+On a drum track, hold `shift` and press `T1` for the drum engine list, and pick **32oz**, next to dbox. If the track plays dbox, pick any drum kit first. The kit stays underneath, unheard, and comes back if you pick it again. A new 32oz sound starts on sensible, a kit balanced by ear. The nine factory kits, sensible, deep, dust, metal, tight, boom, glass, noise and lo-fi, load from the ninth advanced page.
 
 Each key plays its own sound, from the lowest F: kick, kick 2, snare, snare 2, rim, clap, tambo, toms, hats, ride, metal, crash, congas, clave, blip, zap, burst, sweep and bass. The key you play last is the one the page edits.
 
