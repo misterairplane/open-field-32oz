@@ -1,6 +1,6 @@
 # 32oz
 
-**A drum synth engine for the OP-1 Field, after the PO-32's drum voice.** 24 drum sounds across the keyboard, each with an A and a B side and a morph between them, and a choke group; nine factory kits; nine pages of every value the voice has.
+**A drum synth engine for the OP-1 Field, after the PO-32's drum voice.** 24 drum sounds across the keyboard, each with an A and a B side and a morph between them, and a choke group; eight factory kits; nine pages of every value the voice has.
 
 32oz is a pack for [open-field](https://github.com/LaP0573/open-field), on an OP-1 Field running **OS 1.7.3**. A card of level 10 with a drum engine that sounds (base 63 or later): it stands in the drum's engine list (shift + T1 on a drum sound) as `32oz`, beside dbox and the drum sampler's kits. The voice is a fixed-point port of Eric Lewis's [libpo](https://github.com/ericlewis/libpo) synth, checked against it on a computer.
 
@@ -16,7 +16,7 @@ Sequencers and MIDI play the drum's keys, as on any drum sound: each key is its 
 
 **Noise.** Each hit draws its noise from a seed of its own. libpo starts every hit from the same one, so two drums sounding together (a hat and a snare) carry copies of one noise a little apart and comb (a phasing): 32oz's hits do not. Everything else in the noise is libpo's, and the tests use libpo's seed.
 
-**Level.** On the drum, 32oz plays about 4 dB louder than it did as a synth engine (the synth's trim no longer comes after it), at or above the drum sampler's kits and dbox. Measured in the emulator, all 24 keys of the deep kit at full velocity: 32oz peaks at 0 to -6 dBFS a hit, -16.8 dB RMS (as a synth engine, -3 to -14 dBFS, -20.7 dB RMS); a stock kit -5 to -15 dBFS, -25 dB RMS; dbox -1 to -13 dBFS, -21.5 dB RMS.
+**Level.** On the drum, 32oz plays about 4 dB louder than it did as a synth engine (the synth's trim no longer comes after it), at or above the drum sampler's kits and dbox. Measured in the emulator, all 24 keys of the deep kit (sensible before its levels were balanced) at full velocity: 32oz peaks at 0 to -6 dBFS a hit, -16.8 dB RMS (as a synth engine, -3 to -14 dBFS, -20.7 dB RMS); a stock kit -5 to -15 dBFS, -25 dB RMS; dbox -1 to -13 dBFS, -21.5 dB RMS.
 
 Up to eight voices, the drum's own. A sound played again chokes its last hit, and so does any other sound of the same choke group (shift and blue on the play page: off, 1 to 4). A choked hit fades out over 5.8 ms, so it never clicks; when all eight are sounding, the unit takes one for the new note. At most four voices with drive or EQ on sound at once (the costliest ones): a fifth fades the oldest of them.
 
@@ -43,13 +43,13 @@ T1 opens them; T2 and T3 go back and forth, T1 goes back to play, T4 names the s
 6. **mix and level**: balance, drive, level
 7. **eq**: freq, gain
 8. **velocity**: how much velocity moves the tone's level, the noise's level and the pitch mod's depth (libpo's, as the PO-32's: tone and noise are loudness, mod is the pitch sweep; 0 in the factory kits). At 0, 32oz plays every hit at full level; the unit itself still scales each voice by its velocity after the engine, as it does for every engine, with the curve picked on the SYS page
-9. **load kit**: ochre picks one of the nine factory kits; an ochre click loads it into this drum sound, replacing all 24 sounds
+9. **load kit**: ochre picks one of the eight factory kits; an ochre click loads it into this drum sound, replacing all 24 sounds
 
 **Naming** (T4): blue moves the cursor, ochre picks the letter, orange makes room or takes a letter away. T1 keeps the name, T4 cancels. 23 letters at most.
 
 ## Kits
 
-The nine factory kits, sensible, deep, dust, metal, tight, boom, glass, noise and lo-fi, load from page 9 (a drum engine has no sounds of its own in the sound browser). A drum sound that holds no 32oz kit yet plays sensible: deep with each sound's level balanced by ear on an OP-1 Field (the A sides; the B sides are deep's). A drum slot holds its own edited kit and keeps it (open-field's keeps, under `32oz_*`), saved half a second after an edit. A kit kept before choke groups existed reads with no choke, and keeps its old key order: load a factory kit from page 9 to get the new layout.
+The eight factory kits, sensible, dust, metal, tight, boom, glass, noise and lo-fi, load from page 9 (a drum engine has no sounds of its own in the sound browser). A drum sound that holds no 32oz kit yet plays sensible. Sensible replaces version 1's deep kit: the same sounds, with each one's level balanced by ear on an OP-1 Field (the A sides; the B sides are deep's). A drum slot holds its own edited kit and keeps it (open-field's keeps, under `32oz_*`), saved half a second after an edit. A kit kept before choke groups existed reads with no choke, and keeps its old key order: load a factory kit from page 9 to get the new layout.
 
 ## What was tested
 

@@ -138,8 +138,8 @@ def lofi(s):
 KITS = [("deep", deep), ("dust", dust), ("metal", metal), ("tight", tight), ("boom", boom), ("glass", glass),
         ("noise", noise), ("lo-fi", lofi)]
 
-# sensible, the first kit (the one a drum sound gets when it holds no 32oz kit): deep, with each sound's A-side level
-# balanced by ear on an OP-1 Field, 0 to 4095 as the unit keeps them. Its B sides are deep's.
+# sensible, the first kit (the one a drum sound gets when it holds no 32oz kit), in deep's place: deep, with each
+# sound's A-side level balanced by ear on an OP-1 Field, 0 to 4095 as the unit keeps them. Its B sides are deep's.
 SENSIBLE_LEVEL_A = [3235, 3517, 3726, 3153, 3357, 3357, 3357, 3357, 3194, 3517, 3112, 3276, 3235, 2048, 2907, 2580,
                     2989, 3235, 3276, 3317, 2826, 3071, 2826, 3030]
 LEVEL = KEYS.index("level")
@@ -173,9 +173,9 @@ def main():
     kits = [(n, make_kit(c)) for n, c in KITS]
     levels = [[(open12(a[LEVEL]), open12(b[LEVEL])) for _, a, b in sounds] for _, sounds in kits]
     deep_sounds = kits[0][1]
-    kits.insert(0, ("sensible", [(n, a[:LEVEL] + [la >> 4] + a[LEVEL + 1:], b)
-                                 for (n, a, b), la in zip(deep_sounds, SENSIBLE_LEVEL_A)]))
-    levels.insert(0, [(la, levels[0][i][1]) for i, la in enumerate(SENSIBLE_LEVEL_A)])
+    kits[0] = ("sensible", [(n, a[:LEVEL] + [la >> 4] + a[LEVEL + 1:], b)
+                            for (n, a, b), la in zip(deep_sounds, SENSIBLE_LEVEL_A)])
+    levels[0] = [(la, levels[0][i][1]) for i, la in enumerate(SENSIBLE_LEVEL_A)]
     lines = ["// Made by tools/gen_32oz_kits.py: never edit by hand. 32oz's factory kits: 24 sounds each, A and B, the",
              "// PO-32 voice's 21 values in libpo's order, 0 to 255 (the unit opens them to 0 to 4095); each sound's level",
              "// of A and B at the unit's own 0 to 4095 (OZ32_LEVEL, in place of the level of OZ32_KIT); each sound's",
