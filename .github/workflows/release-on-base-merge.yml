@@ -1,0 +1,59 @@
+# Publishes 32oz 2 once the base change it waits on is merged: open-field's catalog follows this repository's main,
+# so moving main to the branch v2-on-base-merge (32oz 2, already built) is the release. Checks every three hours;
+# after the move, or if that pull request is closed without a merge, it turns itself off.
+name: release 32oz 2 when the base change merges
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+env:
+  BASE_PR: "285"
+  BASE_REPO: LaP0573/open-field
+  WAITING: v2-on-base-merge
+
+jobs:
+  wait:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Look at the base pull request
+        id: pr
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          state=$(gh pr view "$BASE_PR" --repo "$BASE_REPO" --json state -q .state)
+          echo "state=$state" >> "$GITHUB_OUTPUT"
+          echo "$BASE_REPO#$BASE_PR is $state"
+
+      - name: Check out
+        if: steps.pr.outputs.state == 'MERGED'
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Move main to the waiting branch
+        if: steps.pr.outputs.state == 'MERGED'
+        run: |
+          git fetch origin "$WAITING"
+          if ! git merge-base --is-ancestor origin/main "origin/$WAITING"; then
+            echo "::error::main has commits the branch $WAITING lacks: put them under it, then run this again"
+            exit 1
+          fi
+          git push origin "origin/$WAITING:refs/heads/main"
+          echo "main is now $WAITING: 32oz 2 is released"
+
+      - name: Stop watching
+        if: steps.pr.outputs.state == 'MERGED' || steps.pr.outputs.state == 'CLOSED'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow disable "${{ github.workflow }}" --repo "${{ github.repository }}"
+          if [ "${{ steps.pr.outputs.state }}" = CLOSED ]; then
+            echo "::error::$BASE_REPO#$BASE_PR was closed without a merge: 32oz 2 was not released"
+            exit 1
+          fi
