@@ -1,7 +1,9 @@
-# Publishes 32oz 2 once the base change it waits on is merged: open-field's catalog follows this repository's main,
-# so moving main to the branch v2-on-base-merge (32oz 2, already built) is the release. Checks every three hours;
-# after the move, or if that pull request is closed without a merge, it turns itself off.
-name: release 32oz 2 when the base change merges
+# Publishes 32oz 2 once a base release holds the change it waits on: open-field's catalog follows this repository's
+# main, so moving main to the branch v2-on-base-merge (32oz 2, already built) is the release. The change (the pull
+# request below) is merged; it reaches units only when the catalog's base is released from a main that has it. The
+# release is the last commit that changed the catalog's base entry. Checks every three hours; after the move, or if
+# that pull request is closed without a merge, it turns itself off.
+name: release 32oz 2 when a base release has the change
 
 on:
   schedule:
@@ -21,23 +23,35 @@ jobs:
   wait:
     runs-on: ubuntu-latest
     steps:
-      - name: Look at the base pull request
+      - name: Look at the base pull request and the base release
         id: pr
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           state=$(gh pr view "$BASE_PR" --repo "$BASE_REPO" --json state -q .state)
-          echo "state=$state" >> "$GITHUB_OUTPUT"
           echo "$BASE_REPO#$BASE_PR is $state"
+          if [ "$state" = MERGED ]; then
+            merge=$(gh pr view "$BASE_PR" --repo "$BASE_REPO" --json mergeCommit -q .mergeCommit.oid)
+            release=$(gh api "repos/$BASE_REPO/commits?path=catalog/packs/base.json&sha=main&per_page=1" -q '.[0].sha')
+            version=$(gh api "repos/$BASE_REPO/contents/catalog/packs/base.json?ref=$release" -H "Accept: application/vnd.github.raw" | jq -r .version)
+            holds=$(gh api "repos/$BASE_REPO/compare/$merge...$release" -q .status)
+            echo "the catalog's base is version $version, released at $release; against the merge $merge: $holds"
+            if [ "$holds" = ahead ] || [ "$holds" = identical ]; then
+              state=RELEASED
+            else
+              echo "no base release has it yet: waiting"
+            fi
+          fi
+          echo "state=$state" >> "$GITHUB_OUTPUT"
 
       - name: Check out
-        if: steps.pr.outputs.state == 'MERGED'
+        if: steps.pr.outputs.state == 'RELEASED'
         uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
       - name: Move main to the waiting branch
-        if: steps.pr.outputs.state == 'MERGED'
+        if: steps.pr.outputs.state == 'RELEASED'
         run: |
           git fetch origin "$WAITING"
           if ! git merge-base --is-ancestor origin/main "origin/$WAITING"; then
@@ -48,7 +62,7 @@ jobs:
           echo "main is now $WAITING: 32oz 2 is released"
 
       - name: Stop watching
-        if: steps.pr.outputs.state == 'MERGED' || steps.pr.outputs.state == 'CLOSED'
+        if: steps.pr.outputs.state == 'RELEASED' || steps.pr.outputs.state == 'CLOSED'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
