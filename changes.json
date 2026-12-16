@@ -1,15 +1,6 @@
 {
   "changes": [
     {
-      "version": 2,
-      "date": "2026-12-12",
-      "items": [
-        "32oz is now a drum engine: pick it from the drum engine list next to dbox (needs base 63 or later).",
-        "About 4 dB louder overall, level with the stock drum kits and dbox; the factory kits now load from page 9.",
-        "The deep kit is now sensible, the default: the same sounds, with each one's level balanced by ear."
-      ]
-    },
-    {
       "version": 1,
       "date": "2026-12-11",
       "items": [

@@ -1,34 +1,31 @@
-// 32oz: a drum synthesizer for the OP-1 Field, an open-field pack of level 10: a drum engine that sounds (base 63) with
-// a page of its own (level 10) and kits kept with each drum sound (level 7). It names no address of the unit's and
-// changes no place of the firmware.
+// 32oz: a drum synthesizer for the OP-1 Field, an open-field pack of level 10: a synth engine of level 9 with a page
+// of its own (level 10) and kits kept with each synth sound (level 7). It names no address of the unit's and changes
+// no place of the firmware.
 //
 // The voice is the PO-32's, after Eric Lewis's libpo (MIT): an oscillator with a pitch modulation, a filtered noise,
 // their two envelopes, a distortion, an EQ and a level, in fixed point (32oz_dsp.h, held to libpo's float voice on a
 // computer by tests/check.sh).
 //
-// What the owner meets: `32oz` in the drum's engine list beside dbox (shift and T1 on a drum sound playing the drum
-// sampler). A kit is 24 drum sounds, one a key of the drum (the keyboard's lowest F the first); the arrows move the
-// whole kit by octaves. Each sound has two sides of all 21 values, A and B, and a morph between them, its own. A hit
-// plays the sound as it stands when it starts; a sound hit again cuts its last hit short (a choke), and the drum's
-// eight voices are the unit's to give: its play mode group cuts a hit too. Harder notes are louder. The drum sound's
-// level, effect (T3), LFO (T4), sequencers and MIDI work on it as on the drum sampler; the kit the drum sound holds
-// stays underneath, unheard (the base renders 32oz in its place).
+// What the owner meets: `32oz` in the unit's engine list (shift and T1 on a synth sound) and a folder `32oz` of eight
+// sounds, one a factory kit. A kit is 24 drum sounds, one a key: the keyboard's lowest F at the unit's own octave is
+// the first, and the keys above and below wrap round every two octaves. Each sound has two sides of all 21 values, A
+// and B, and a morph between them, its own. A hit plays the sound as it stands when it starts; a sound hit again cuts
+// its last hit short (a choke), and when all six voices sound the unit takes the oldest.
 //
 // T1 shows the page. The play page: blue morphs the sound last played from A to B; ochre is the
 // tone's pitch (shift: the pitch modulation's amount), grey the tone's decay (shift: the noise's decay), orange the
 // balance of tone and noise (shift: the noise filter's frequency). They change the side being edited: a click of blue
 // picks the other one, and turning the morph to a third of its travel from an end picks that end's. T1 again opens the
 // advanced pages, nine of them, T2 and T3 the one before and after: tone, tone envelope, pitch mod, noise filter,
-// noise envelope, mix and level, eq, velocity, load kit. Ochre, grey and orange edit the values their colours label
-// there; blue still morphs; T1 goes back to the play page. On load kit (the ninth), ochre picks a factory kit and its
-// click loads it into the drum sound, all 24 sounds. With shift, blue on the play page is the sound's choke group
-// (off, 1 to 4): a hit fades out (5.8 ms) the last hit of every other sound of its group. T4 names the sound: blue
-// moves the cursor, ochre picks the letter, orange makes room (up) or takes the letter away (down), T1 keeps the
-// name, T4 leaves it as it was.
+// noise envelope, mix and level, eq, velocity, load kit. Ochre, grey and orange edit the values their colours label there;
+// blue still morphs; T1 goes back to the play page. On load kit (the ninth), ochre picks a factory kit and its click loads it into the synth sound, all 24 sounds. With shift,
+// blue on the play page is the sound's choke group (off, 1 to 4): a hit fades out (5.8 ms) the last hit of every
+// other sound of its group. T4 names the sound: blue moves the cursor, ochre picks the letter, orange makes room (up) or takes the
+// letter away (down), T1 keeps the name, T4 leaves it as it was.
 //
-// A kit is kept with its drum sound under the keys 32oz_a, 32oz_b, 32oz_c (eight sounds each), 32oz_n (the names)
-// and 32oz_x (the choke groups): saved with the sound when the unit saves it. A drum sound that keeps no kit plays the
-// first factory kit (deep).
+// A kit is kept with its synth sound under the keys 32oz_a, 32oz_b, 32oz_c (eight sounds each) and 32oz_n (the
+// names): saved with the sound when the unit saves it. A sound that keeps no kit plays the factory kit its one value
+// `kit` names (the eight sounds of the folder set it).
 #include "build_r6e_card.h"
 #include "32oz_dsp.h"
 #include "32oz_kits.h"
@@ -39,8 +36,8 @@ typedef unsigned short u16;
 
 extern "C" const Op1fCard op1f_card_32oz OP1F_NAMED("op1f_card_32oz");
 
-enum { ASK_ENGINE = 0, FRAME_LEVEL_4 = 40, BLOCK_BASE_63 = 56, FRAMES = 128, SLOTS = 8, SOUNDS = 24, VOICES = 8,
-       NAME_MOST = 23, MORPH_TOP = 4095, VOICE_BYTES = 512 };
+enum { ASK_ENGINE = 0, FRAME_LEVEL_4 = 40, BLOCK_LEVEL_9 = 52, FRAMES = 128, SLOTS = 8, SOUNDS = 24, VOICES = 6,
+       NAME_MOST = 23, MORPH_TOP = 4095, VOICE_BYTES = 512, FIRST_NOTE = 53 };     // 53: the lowest F, at octave 0
 enum { KEY_T1 = 6, KEY_SHIFT = 38, KEY_CLICK0 = 54, KNOBS = 4 };
 // The keyboard's keys by the firmware's numbers, from the lowest F to the highest E: the sound each one plays.
 static const unsigned char PIANO[24] = {39, 13, 40, 14, 41, 15, 42, 28, 32, 29, 22, 30, 31, 23, 48, 24, 49, 25, 50, 51, 26, 52, 27, 53};
@@ -63,8 +60,6 @@ static void factory(u32 slot, u32 which) {
             d.a[i] = (u16)((a << 4) | (a >> 4));     // 0 .. 255 to 0 .. 4095
             d.b[i] = (u16)((b << 4) | (b >> 4));
         }
-        d.a[OZ32_LEVEL_AT] = OZ32_LEVEL[which][s][0];  // the levels at the unit's own 0 .. 4095
-        d.b[OZ32_LEVEL_AT] = OZ32_LEVEL[which][s][1];
         d.morph = 0;
         d.choke = OZ32_CHOKE[s];
         u32 n = 0;
@@ -85,36 +80,38 @@ static void patch_of(const Sound* s, Oz32Patch* p) {
 
 // ---------------------------------------------------------------- the engine: on the audio thread
 
-// The engine's own level, Q14 (16384 is 0 dB): every hit alike, behind the sound's own level and the note's velocity.
-// On the drum nothing trims the engine as the synth's trim did, so at 0 dB 32oz already plays about 4 dB above its
-// synth engine: in the emulator, all 24 keys of the deep kit at full velocity peak at 0 to -6 dBFS a hit (-16.8 dB
-// RMS), where the drum sampler's kits peak at -5 to -15 (-25 dB RMS) and dbox at -1 to -13 (-21.5 dB RMS). Above 0 dB
-// the loudest hits clip.
-enum { ENGINE_GAIN_Q14 = 16384 };
+#define OZ32_HITLOG 0                            // 1: every hit's pitch and sound on the log (for finding faults)
 
 struct Voice {
     Oz32Voice t;
     u32 serial;                                   // this hit's number, to know a newer hit of the same sound
     u32 slot, sound;
-    u32 waiting;                                  // 1: a note began while the last hit still sounded; it starts next block
-    u32 wait_key;
-    int wait_velocity, wait_step, wait_pitch;
-    u32 gain;                                     // the hit's output gain, Q14: the velocity and ENGINE_GAIN_Q14
+    // The unit glides every note into its pitch, even with no portamento: a note's first block can be more than a
+    // semitone short. A hit waits one block, and its sound is picked from where the glide goes.
+    u32 waiting;                                  // 1 between a note's first block and its second
+    u32 known;                                    // 1 once the voice has had a pitch
+    int prev;                                     // the voice's pitch at its last block, Q16 semitones
+    int from, first;                              // a waiting hit's: the pitch before the note, its first block's
+    u32 from_known, wait_slot;
+    int wait_velocity;
     u32 choke;                                    // the hit's choke group, 0 for none
     int fade, fade_step;                          // fading out: the gain now (Q15) and its fall a frame; 0: not
+#if OZ32_HITLOG
+    u32 dbg_blocks;
+#endif
 };
 static_assert(sizeof(Voice) <= VOICE_BYTES, "a voice's memory holds it");
 
 static u32 serial_now;                            // the audio thread's alone
 // At most SHAPED_MOST hits with the distortion or the EQ (the voice's dearest paths) ring at once: a fifth fades the
-// oldest out, so that eight voices together stay within eight times the cost declared. The audio thread's alone.
+// oldest out, so that six voices together stay within six times the cost declared. The audio thread's alone.
 enum { SHAPED_MOST = 4 };
 static u32 shaped_serial[VOICES];                 // the serial of the shaped hit each voice plays, 0 for none
 static u32 faded_serial[VOICES];                  // a voice's hit to fade out at its next block
 static u32 newest[SLOTS][SOUNDS];                 // the newest hit of each sound
 static u32 newest_choke[SLOTS][CHOKES + 1];       // the newest hit of each choke group
 // A choked hit fades out over FADE_FRAMES (5.8 ms): no step where the cut falls between zero crossings. A hit put
-// aside for a fifth shaped one, or cut by the unit, fades over a block.
+// aside for a fifth shaped one fades over a block, so as not to cost much longer.
 enum { FADE_FRAMES = 512, FADE_STEP = 32767 / FADE_FRAMES + 1, FADE_STEP_FAST = 32767 / FRAMES + 1 };
 
 // Fades a block out from the voice's fade gain; 1 when it reached silence.
@@ -128,22 +125,6 @@ static u32 fade_block(Voice* v, int* out) {
     v->fade = g;
     return g == 0;
 }
-
-// The hit's block: 64 frames of the voice at 44,100, then a straight line between them to 88,200, at the hit's gain
-// (Q14, up to four times), held to full scale.
-static void voice_block(Voice* v, int* out) {
-    int half[FRAMES / 2];
-    oz32_block(&v->t, half, FRAMES / 2);
-    int g = (int)v->gain;
-    for (u32 k = 0; k < (u32)FRAMES; k += 2u) {
-        int s = half[k >> 1];
-        int mid = (v->t.last + s) >> 1;
-        v->t.last = s;
-        out[k] = sat((mid >> 9) * g, (1 << 29) - 1) << 2;        // Q15 x Q14 = Q29, to Q31
-        out[k + 1] = sat((s >> 9) * g, (1 << 29) - 1) << 2;
-    }
-}
-
 enum { PENDING = 8 };
 static volatile u32 pending[PENDING];             // keys of the keyboard gone down, not played yet: 0x100 | the sound
 static volatile u32 pending_head;                 // the input function's
@@ -151,137 +132,196 @@ static u32 pending_seen[PENDING], pending_ms[PENDING];   // the frame's, to drop
 static volatile u32 hit_word;                     // the last hit: count << 16, 0x8000 if a key was pressed, slot << 8, sound
 static volatile int voice_level[VOICES];          // each voice's loudest at its last block, 0 .. 32767
 static volatile u32 voice_key[VOICES];            // its slot << 8 | sound, 0x10000 while it sounds
+static volatile int last_note;                    // for the log: the note of the last hit
+static volatile u32 last_step;
+#if OZ32_HITLOG
+static volatile u32 hl_step[64], hl_what[64], hl_head;
+static u32 hl_said;
+#endif
 
-// log2 of a step, Q16, by the T_LOG2 table, no division.
-static int log2_q16(u32 step) {
+// The note of a step, in semitones, Q16: 69 + 12 log2(step / A4's step). log2 by the T_LOG2 table, no division.
+static int note_q16(u32 step) {
     if (step == 0) return 0;
     int e = 31;
     u32 n = step;
     while (!(n & 0x80000000u)) { n <<= 1; --e; }
     u32 i = (n >> 23) & 255u, part = (n >> 7) & 0xffffu;
-    return (e << 16) + T_LOG2[i] + (int)(((u32)(T_LOG2[i + 1] - T_LOG2[i]) * part) >> 16);
+    int l = (e << 16) + T_LOG2[i] + (int)(((u32)(T_LOG2[i + 1] - T_LOG2[i]) * part) >> 16);
+    return (69 << 16) + (l - 1595990) * 12;       // log2(21,426,141), Q16
 }
 
-// Starts a hit of key `key` on drum slot `slot`. The drum's step carries the sound's octave (the arrows) and the
-// key's own pitch from the kit underneath: the octave moves the whole sound, the kit's pitch is taken back out, so
-// 32oz's sounds keep their own tuning whatever kit the drum sound holds.
-static void hit(Voice* v, u32 voice, u32 slot, u32 key, int velocity, u32 step, int key_pitch) {
-    u32 n = key < (u32)SOUNDS ? key : 0u;
-    u32 pressed = 0;
-    for (u32 i = 0; i < (u32)PENDING; ++i) {       // a key of the keyboard pressed just before: picked for editing
-        if (pending[i] == (0x100u | n)) { pending[i] = 0; pressed = 1; break; }
+// a / b for a divisor that is not 0, by shifts (the pack links no division)
+static u32 udiv(u32 a, u32 b) {
+    u32 q = 0, r = 0;
+    for (int i = 31; i >= 0; --i) {
+        r = (r << 1) | ((a >> i) & 1u);
+        if (r >= b) { r -= b; q |= 1u << i; }
     }
-    Oz32Patch p;
-    patch_of(&kit[slot][n], &p);
-    // each hit its own noise: a seed from the hit's number, spread over the word (a hat and a snare together
-    // would otherwise sum one noise twice, and phase)
-    oz32_start_seeded(&v->t, &p, velocity >> 24, (serial_now + 1u) * 2654435761u + (u32)OZ32_LIBPO_SEED);
-    if (step) {
-        // octaves, Q16: log2(step / 2^27), less the key's pitch (semitones Q16 / 12), to whole octaves
-        int oct = log2_q16(step) - (27 << 16) - (((key_pitch >> 4) * 5461) >> 12);
-        oct = (oct + 32768) & ~65535;
-        int l = v->t.lbase + oct;
-        if (l > 31 * 65536 - 1) l = 31 * 65536 - 1;
-        if (l < 0) l = 0;
-        v->t.lbase = l;
-    }
-    block_start(&v->t);
-    // the note's velocity as the drum sampler plays it (louder harder), and the engine's own level
-    int vq = velocity >> 16;
-    if (vq <= 0 || vq > 32767) vq = 32767;
-    u32 g = ((u32)vq * (u32)ENGINE_GAIN_Q14) >> 15;
-    v->gain = g > 65535u ? 65535u : g;
-    v->serial = ++serial_now;
-    v->slot = slot;
-    v->sound = n;
-    newest[slot][n] = v->serial;
-    v->choke = kit[slot][n].choke <= (u32)CHOKES ? kit[slot][n].choke : 0u;
-    if (v->choke) newest_choke[slot][v->choke] = v->serial;
-    v->fade = 0;
-    shaped_serial[voice] = 0;
-    if (v->t.use_dist | v->t.use_eq) {
-        for (;;) {
-            u32 count = 0, oldest = VOICES;
-            for (u32 i = 0; i < (u32)VOICES; ++i) {
-                if (!shaped_serial[i]) continue;
-                ++count;
-                if (oldest == (u32)VOICES || shaped_serial[i] < shaped_serial[oldest]) oldest = i;
-            }
-            if (count < (u32)SHAPED_MOST) break;
-            faded_serial[oldest] = shaped_serial[oldest];
-            shaped_serial[oldest] = 0;
-        }
-        shaped_serial[voice] = v->serial;
-    }
-    hit_word = ((((hit_word >> 16) + 1u) & 0xffffu) << 16) | (pressed ? 0x8000u : 0u) | (slot << 8) | n;
+    return q;
 }
 
-static unsigned silent(const Op1fDrumVoiceBlock* now, u32 voice) {
-    for (u32 k = 0; k < (u32)FRAMES; ++k) now->out[k] = 0;
-    voice_level[voice] = 0;
-    voice_key[voice] = 0;
-    shaped_serial[voice] = 0;
-    return 0;
+// Where a glide goes, from three of its pitches (Q16 semitones): the voice's before the note, the note's first block and
+// its second. With no portamento the unit's glide still runs, and closes most of what is left each block, so the steps
+// shrink by one ratio (Aitken's): the end is the last plus d2 * d2 / (d1 - d2). `sure` says whether the pitch can be
+// trusted: 0 while it still moves much (portamento: a slow glide gives no sign of where it ends), and then a key
+// pressed just before decides.
+static int glide_end(u32 from_known, int from, int first, int second, u32* sure) {
+    int d1 = (first - from) >> 8, d2 = (second - first) >> 8;      // Q8 semitones
+    int a1 = d1 < 0 ? -d1 : d1, a2 = d2 < 0 ? -d2 : d2;
+    if (!from_known) {                                                // a voice with no pitch before: the second block's
+        *sure = a2 <= 2 * 256;
+        return second;
+    }
+    *sure = a2 <= 64 || a2 * 4 <= a1;                                  // still or closing fast (no portamento)
+    if (d2 == 0 || (d1 > 0) != (d2 > 0)) return second;
+    if (a2 * 10 > a1 * 9 || a2 > 12 * 256) return second;              // not closing, or a jump
+    u32 c = udiv((u32)(a2 * a2), (u32)(a1 - a2));                    // Q8
+    if (c > 12u * 256u) c = 12u * 256u;
+    return second + (d2 > 0 ? (int)(c << 8) : -(int)(c << 8));
 }
 
-extern "C" unsigned oz32_voice_render(const Op1fDrumVoiceBlock* now) OP1F_NAMED("oz32_voice_render");
-extern "C" unsigned oz32_voice_render(const Op1fDrumVoiceBlock* now) {
+// The sound a hit plays and the octaves it is moved by, from the note's pitch (Q16 semitones, the glide's end). A key of
+// the keyboard pressed just before plays its own sound when the note is that key's, give or take octaves (the arrows,
+// which move the sound by octaves), or, while the pitch still glides (`sure` 0), the nearest key's; any other note (a
+// sequence, MIDI, a finger pattern) plays the sound of its pitch, the lowest F at the unit's octave 0 the first, two
+// octaves round.
+static u32 sound_of(int note, u32 sure, int* octaves, u32* pressed) {
+    const int NEAR = sure ? 22938 : (6 << 16);                          // 0.35 of a semitone; a gliding pitch: any
+    int best = -1, best_d = 0, best_oct = 0;
+    for (u32 i = 0; i < (u32)PENDING; ++i) {
+        u32 p = pending[i];
+        if (!(p & 0x100u)) continue;
+        int d = note - ((FIRST_NOTE + (int)(p & 31u)) << 16), oct = 0;
+        while (d > (6 << 16)) { d -= 12 << 16; ++oct; }
+        while (d < -(6 << 16)) { d += 12 << 16; --oct; }
+        int a = d < 0 ? -d : d;
+        if (a > NEAR) continue;                                         // another note than the key's
+        if (best < 0 || a < best_d) { best = (int)i; best_d = a; best_oct = oct; }
+    }
+    if (best >= 0) {
+        u32 p = pending[best];
+        pending[best] = 0;
+        *octaves = best_oct;
+        *pressed = 1;
+        return p & 31u;
+    }
+    int n = ((note + 32768) >> 16) - FIRST_NOTE;
+    while (n < 0) n += SOUNDS;
+    while (n >= SOUNDS) n -= SOUNDS;
+    *octaves = 0;
+    *pressed = 0;
+    return (u32)n;
+}
+
+extern "C" void oz32_voice_render(const Op1fVoiceBlock* now) OP1F_NAMED("oz32_voice_render");
+extern "C" void oz32_voice_render(const Op1fVoiceBlock* now) {
     int* out = now->out;
     Voice* v = (Voice*)now->state;
-    if (now->bytes < (u32)BLOCK_BASE_63 || v == 0 || now->frames != (u32)FRAMES) {
+    if (now->bytes < (u32)BLOCK_LEVEL_9 || v == 0 || now->frames != (u32)FRAMES) {
         for (u32 k = 0; k < now->frames && k < (u32)FRAMES; ++k) out[k] = 0;
-        return 0;
+        return;
     }
     u32 voice = now->voice < (u32)VOICES ? now->voice : 0u;
-    u32 slot = now->slot & 7u;
-    if (now->events & (u32)OP1F_VOICE_FRESH) { v->t.on = 0; v->waiting = 0; v->fade = 0; }
-    if (now->events & (u32)OP1F_VOICE_BEGINS) {
-        int pitch = now->values ? now->values[0] >> 9 : 0;      // the key's pitch in the kit, semitones Q16
-        if (v->t.on && !v->fade) {
-            // the last hit still sounds: it fades out over this block, and the new one starts at the next
-            voice_block(v, out);
-            v->fade = 32767;
-            v->fade_step = FADE_STEP_FAST;
+    int pitch = note_q16(now->step);
+    if (now->events & (u32)OP1F_VOICE_FRESH) { v->t.on = 0; v->waiting = 0; v->known = 0; v->fade = 0; }
+    if (now->events & (u32)OP1F_VOICE_BEGINS) {                 // a note: its sound picked at the next block
+        // the last hit, if it still sounds, fades out over this block rather than stopping at once
+        u32 tail = v->t.on;
+        if (tail) {
+            oz32_render(&v->t, out, FRAMES, 32767);
+            if (!v->fade) v->fade = 32767;
+            if (v->fade_step < FADE_STEP_FAST) v->fade_step = FADE_STEP_FAST;
             fade_block(v, out);
-            v->t.on = 0;
-            v->fade = 0;
-            if (shaped_serial[voice] == v->serial) shaped_serial[voice] = 0;
-            v->waiting = 1;
-            v->wait_key = now->key;
-            v->wait_velocity = now->velocity;
-            v->wait_step = (int)now->step;
-            v->wait_pitch = pitch;
-            voice_level[voice] = 0;
-            return 1;
         }
-        // setting a hit up and a whole block together would pass the cost declared: it sounds from the next block
-        // (1.45 ms after the note)
-        v->waiting = 0;
-        hit(v, voice, slot, now->key, now->velocity, now->step, pitch);
-        for (u32 k = 0; k < (u32)FRAMES; ++k) out[k] = 0;
+        v->t.on = 0;
+        v->fade = 0;
+        if (shaped_serial[voice] == v->serial) shaped_serial[voice] = 0;
+        v->waiting = 1;
+        v->from_known = v->known;
+        v->from = v->prev;
+        v->first = pitch;
+        v->wait_slot = now->slot & 7u;
+        v->wait_velocity = (int)(now->velocity >> 24);
+        v->prev = pitch;
+        v->known = 1;
+#if OZ32_HITLOG
+        { u32 h = hl_head; hl_step[h & 63u] = now->step; hl_what[h & 63u] = 0x400000u | (voice << 24); hl_head = h + 1u; }
+#endif
+        if (!tail) for (u32 k = 0; k < (u32)FRAMES; ++k) out[k] = 0;
         voice_level[voice] = 0;
-        voice_key[voice] = 0x10000u | (slot << 8) | v->sound;
-        return 1;
+        return;
     }
+    v->prev = pitch;
+    v->known = 1;
     if (v->waiting) {
         v->waiting = 0;
-        hit(v, voice, slot, v->wait_key, v->wait_velocity, (u32)v->wait_step, v->wait_pitch);
+        u32 slot = v->wait_slot;
+        int octaves = 0;
+        u32 sure = 0;
+        int note = glide_end(v->from_known, v->from, v->first, pitch, &sure);
+        u32 pressed = 0, n = sound_of(note, sure, &octaves, &pressed);
+        Oz32Patch p;
+        patch_of(&kit[slot][n], &p);
+        // each hit its own noise: a seed from the hit's number, spread over the word (a hat and a snare together
+        // would otherwise sum one noise twice, and phase)
+        oz32_start_seeded(&v->t, &p, v->wait_velocity, (serial_now + 1u) * 2654435761u + (u32)OZ32_LIBPO_SEED);
+        if (octaves) {                            // the arrows: the whole sound an octave up or down a step
+            v->t.lbase += octaves << 16;
+            if (v->t.lbase > 31 * 65536 - 1) v->t.lbase = 31 * 65536 - 1;
+            if (v->t.lbase < 0) v->t.lbase = 0;
+        }
+        block_start(&v->t);
+        v->serial = ++serial_now;
+        v->slot = slot;
+        v->sound = n;
+        newest[slot][n] = v->serial;
+        v->choke = kit[slot][n].choke <= (u32)CHOKES ? kit[slot][n].choke : 0u;
+        if (v->choke) newest_choke[slot][v->choke] = v->serial;
+        v->fade = 0;
+        shaped_serial[voice] = 0;
+        if (v->t.use_dist | v->t.use_eq) {
+            for (;;) {
+                u32 count = 0, oldest = VOICES;
+                for (u32 i = 0; i < (u32)VOICES; ++i) {
+                    if (!shaped_serial[i]) continue;
+                    ++count;
+                    if (oldest == (u32)VOICES || shaped_serial[i] < shaped_serial[oldest]) oldest = i;
+                }
+                if (count < (u32)SHAPED_MOST) break;
+                faded_serial[oldest] = shaped_serial[oldest];
+                shaped_serial[oldest] = 0;
+            }
+            shaped_serial[voice] = v->serial;
+        }
+        hit_word = ((((hit_word >> 16) + 1u) & 0xffffu) << 16) | (pressed ? 0x8000u : 0u) | (slot << 8) | n;
+        last_note = (note + 32768) >> 16;
+        last_step = now->step;
+#if OZ32_HITLOG
+        { u32 h = hl_head; hl_step[h & 63u] = (u32)note; hl_what[h & 63u] = (pressed << 16) | ((u32)(octaves & 0xff) << 8) | n | (voice << 24); hl_head = h + 1u; v->dbg_blocks = 1; }
+#endif
+        // the hit sounds from the next block (2.9 ms after the note): its setting up and a whole block together would pass
+        // the cost declared
         for (u32 k = 0; k < (u32)FRAMES; ++k) out[k] = 0;
         voice_level[voice] = 0;
-        voice_key[voice] = 0x10000u | (slot << 8) | v->sound;
-        return 1;
+        voice_key[voice] = 0x10000u | (slot << 8) | n;
+        return;
     }
-    if (!v->t.on) return silent(now, voice);
-    voice_block(v, out);
+    if (!v->t.on) {
+        for (u32 k = 0; k < (u32)FRAMES; ++k) out[k] = 0;
+        voice_level[voice] = 0;
+        voice_key[voice] = 0;
+        shaped_serial[voice] = 0;
+        return;
+    }
+#if OZ32_HITLOG
+    if (v->dbg_blocks && v->dbg_blocks < 8u) { u32 h = hl_head; hl_step[h & 63u] = now->step; hl_what[h & 63u] = 0x800000u | (v->dbg_blocks << 8) | (voice << 24); hl_head = h + 1u; ++v->dbg_blocks; }
+#endif
+    oz32_render(&v->t, out, FRAMES, 32767);
     {
         u32 sl = v->slot & 7u;
         u32 choked = newest[sl][v->sound < (u32)SOUNDS ? v->sound : 0u] != v->serial ||
                      (v->choke && newest_choke[sl][v->choke] != v->serial);
         if (choked && !v->fade) { v->fade = 32767; v->fade_step = FADE_STEP; }
-        if (now->events & (u32)OP1F_VOICE_CUT) {  // the unit's own cut (its play mode group, or the voice taken)
-            if (!v->fade) v->fade = 32767;
-            if (v->fade_step < FADE_STEP_FAST) v->fade_step = FADE_STEP_FAST;
-        }
         if (faded_serial[voice] == v->serial) {   // a fifth shaped hit came
             faded_serial[voice] = 0;
             if (!v->fade) v->fade = 32767;
@@ -302,7 +342,6 @@ extern "C" unsigned oz32_voice_render(const Op1fDrumVoiceBlock* now) {
     }
     voice_level[voice] = peak;
     voice_key[voice] = 0x10000u | (v->slot << 8) | v->sound;
-    return v->t.on ? 1u : 0u;
 }
 
 // On the display thread when a voice is handed to the engine anew: nothing of the last hit's.
@@ -374,7 +413,7 @@ static char text[2100];
 
 extern "C" void oz32_changed(unsigned where, unsigned which, unsigned how) OP1F_NAMED("oz32_changed");
 extern "C" void oz32_changed(unsigned where, unsigned which, unsigned how) {
-    if (where != (unsigned)OP1F_KEEP_DRUM || which >= (unsigned)SLOTS || how == (unsigned)OP1F_KEPT_SAVED) return;
+    if (where != (unsigned)OP1F_KEEP_SYNTH || which >= (unsigned)SLOTS || how == (unsigned)OP1F_KEPT_SAVED) return;
     load_mask = load_mask | (1u << which);
 }
 
@@ -405,7 +444,7 @@ static const char* find(const char* t, const char* what) {
 static int read_slot(u32 slot) {
     static Sound got[SOUNDS];
     for (u32 k = 0; k < 3u; ++k) {
-        int n = op1f_value_get(&op1f_card_32oz, OP1F_KEEP_DRUM, slot, KEY_NAMES[k], text, sizeof text);
+        int n = op1f_value_get(&op1f_card_32oz, OP1F_KEEP_SYNTH, slot, KEY_NAMES[k], text, sizeof text);
         if (n == OP1F_NOT_NOW) return n;
         if (n < 0) return -1;
         const char* d = find(text, "\"d\":\"");
@@ -421,7 +460,7 @@ static int read_slot(u32 slot) {
         }
     }
     for (u32 s = 0; s < (u32)SOUNDS; ++s) got[s].name[0] = 0;
-    int n = op1f_value_get(&op1f_card_32oz, OP1F_KEEP_DRUM, slot, KEY_NAMES[3], text, sizeof text);
+    int n = op1f_value_get(&op1f_card_32oz, OP1F_KEEP_SYNTH, slot, KEY_NAMES[3], text, sizeof text);
     if (n == OP1F_NOT_NOW) return n;
     const char* d = n >= 0 ? find(text, "\"n\":\"") : 0;
     for (u32 s = 0; d && s < (u32)SOUNDS; ++s) {
@@ -431,7 +470,7 @@ static int read_slot(u32 slot) {
         if (*d == '|') ++d;
     }
     for (u32 s = 0; s < (u32)SOUNDS; ++s) got[s].choke = 0;
-    n = op1f_value_get(&op1f_card_32oz, OP1F_KEEP_DRUM, slot, KEY_NAMES[4], text, sizeof text);
+    n = op1f_value_get(&op1f_card_32oz, OP1F_KEEP_SYNTH, slot, KEY_NAMES[4], text, sizeof text);
     if (n == OP1F_NOT_NOW) return n;
     d = n >= 0 ? find(text, "\"d\":\"") : 0;
     u32 per = n >= 0 && find(text, "\"v\":1,") ? 3u : 1u;      // the first form: v. sens of A and B, then the choke
@@ -478,11 +517,11 @@ static int write_slot(u32 slot) {
         text[at++] = '"';
         text[at++] = '}';
         text[at] = 0;
-        int answer = op1f_value_set(&op1f_card_32oz, OP1F_KEEP_DRUM, slot, KEY_NAMES[k], text);
+        int answer = op1f_value_set(&op1f_card_32oz, OP1F_KEEP_SYNTH, slot, KEY_NAMES[k], text);
         if (answer == OP1F_NOT_NOW) return answer;
         if (answer != 0 && !said) {
             said = 1;
-            op1f_log(2, "../src/main/32oz.cpp", 1, "32oz: drum %u's kit could not be kept with the sound (%d)", slot + 1u, answer);
+            op1f_log(2, "../src/main/32oz.cpp", 1, "32oz: synth %u's kit could not be kept with the sound (%d)", slot + 1u, answer);
         }
     }
     return 0;
@@ -497,7 +536,11 @@ static void keep(u32 ms) {
             if (got == OP1F_NOT_NOW) continue;
             load_mask = load_mask & ~bit;
             save_mask &= ~bit;
-            if (got != 0) factory(slot, 0);        // a drum sound that keeps no kit: the first factory kit
+            if (got != 0) {
+                int which = 0;
+                if (op1f_param_get(&op1f_card_32oz, ASK_ENGINE, slot, 0, &which) != 0) which = 0;
+                factory(slot, (u32)which);
+            }
             continue;
         }
         if ((save_mask & bit) && (int)(ms - save_ms[slot]) >= 0) {
@@ -925,7 +968,7 @@ extern "C" void oz32_page_frame(const Op1fFrame* now) {
     if ((hit >> 16) != ui.hit_taken) {
         ui.hit_taken = hit >> 16;
         static int logged;
-        if (logged < 3) { ++logged; op1f_log(3, "../src/main/32oz.cpp", 1, "32oz: a hit of sound %u of drum %u", hit & 255u, ((hit >> 8) & 7u) + 1u); }
+        if (logged < 3) { ++logged; op1f_log(3, "../src/main/32oz.cpp", 1, "32oz: a hit of note %d (step %u), sound %u of synth %u", last_note, last_step, hit & 255u, ((hit >> 8) & 7u) + 1u); }
         if ((hit & 0x8000u) && ui.mode != MODE_NAME) {
             u32 old = ui.sel[(hit >> 8) & 7u];
             ui.sel[(hit >> 8) & 7u] = hit & 255u;
@@ -937,6 +980,15 @@ extern "C" void oz32_page_frame(const Op1fFrame* now) {
             }
         }
     }
+#if OZ32_HITLOG
+    while (hl_said != hl_head) {
+        u32 i = hl_said & 63u, w = hl_what[i];
+        if (w & 0x800000u) op1f_log(3, "../src/main/32oz.cpp", 3, "32oz:   v%u block %u note_q16 %d", w >> 24, (w >> 8) & 255u, note_q16(hl_step[i]));
+        else if (w & 0x400000u) op1f_log(3, "../src/main/32oz.cpp", 4, "32oz: begin v%u note_q16 %d", w >> 24, note_q16(hl_step[i]));
+        else op1f_log(3, "../src/main/32oz.cpp", 2, "32oz: hit v%u end_q16 %d sound %u pressed %u oct %d", w >> 24, (int)hl_step[i], w & 255u, (w >> 16) & 1u, (int)(signed char)((w >> 8) & 255u));
+        ++hl_said;
+    }
+#endif
     if (!(how & (u32)OP1F_SHOWN_UP)) { mode_now = ui.mode; return; }
     ui.now_ms = now->ms;
     take_input(slot, now->ms);
