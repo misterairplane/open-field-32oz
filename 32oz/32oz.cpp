@@ -142,9 +142,9 @@ struct Voice {
     u32 serial;                                   // this hit's number, to know a newer hit of the same sound
     u32 slot, sound;
     // The unit eases every note into its pitch, even with no portamento: a note's first block can be many semitones
-    // short. A hit waits one block, and its sound is picked from where the two are going (note_ahead).
-    u32 waiting;                                  // 1 between a note's first block and its second
-    u32 first, wait_slot;                         // a waiting hit's: its first block's step
+    // short. A hit waits two blocks, and its sound is picked from where the three are going (note_ahead).
+    u32 waiting;                                  // the blocks a begun note still waits for: 2, 1, then 0
+    u32 first, second, wait_slot;                 // a waiting hit's: its first two blocks' steps
     int wait_velocity;
     u32 choke;                                    // the hit's choke group, 0 for none
     int left, right;                              // the hit's pan: the gains of the two sides, Q31
@@ -205,39 +205,11 @@ static volatile u32 hl_step[64], hl_what[64], hl_head;
 static u32 hl_said;
 #endif
 
-// The note of a step, in semitones, Q16: 69 + 12 log2(step / A4's step). log2 by the T_LOG2 table, no division.
-static int note_q16(u32 step) {
-    if (step == 0) return 0;
-    int e = 31;
-    u32 n = step;
-    while (!(n & 0x80000000u)) { n <<= 1; --e; }
-    u32 i = (n >> 23) & 255u, part = (n >> 7) & 0xffffu;
-    int l = (e << 16) + T_LOG2[i] + (int)(((u32)(T_LOG2[i + 1] - T_LOG2[i]) * part) >> 16);
-    return (69 << 16) + (l - 1595990) * 12;       // log2(21,426,141), Q16
-}
+#include "32oz_note.h"
 
-// The note a voice is on its way to, in semitones, Q16, from its first two blocks. The unit eases every note's frequency
-// into its place, with portamento at its least too: each block leaves 0.6157 of the way that was left (measured, base
-// 88), so what is still to go after the second block is 1.602 times the step between the two. `sure` says whether that
-// is a note: 0 with portamento turned up, where the law is another; then a key pressed just before decides.
-static int note_ahead(u32 first, u32 second, u32* sure) {
-    int d = (int)(second - first), a = d < 0 ? -d : d;
-    int to_go = (d >> 10) * 1640 + (((d & 1023) * 1640) >> 10);
-    u32 end = second + (u32)to_go;
-    if (a >= 0x20000000 || (to_go < 0 && (u32)-to_go >= second) || end > 0x7fffffffu) { *sure = 0; return note_q16(second); }
-    int note = note_q16(end), off = ((note + 32768) & 0xffff) - 32768;      // from the nearest note
-    *sure = (u32)a <= (second >> 9) || (off < 6554 && off > -6554);         // standing still (bent or not), or a tenth of a semitone
-    return note;
-}
-
-// The sound a hit plays and the octaves it is moved by, from the note's pitch (Q16 semitones, the glide's end). A key of
-// the keyboard pressed just before plays its own sound when the note is that key's, give or take octaves (the arrows,
-// which move the sound by octaves), or, while the pitch still glides (`sure` 0), the nearest key's; any other note (a
-// sequence, MIDI, a finger pattern) plays the sound of its pitch, the lowest F at the unit's octave 0 the first, two
-// octaves round.
-static u32 sound_of(int note, u32 sure, int* octaves, u32* pressed) {
-    const int NEAR = sure ? 22938 : (6 << 16);                          // 0.35 of a semitone; a gliding pitch: any
-    int best = -1, best_d = 0, best_oct = 0;
+// The key pressed just before whose note is nearest, no further off than `near`: its place in `pending`, or -1.
+static int pending_near(int note, int near, int* octaves) {
+    int best = -1, best_d = 0;
     for (u32 i = 0; i < (u32)PENDING; ++i) {
         u32 p = pending[i];
         if (!(p & 0x100u)) continue;
@@ -245,17 +217,34 @@ static u32 sound_of(int note, u32 sure, int* octaves, u32* pressed) {
         while (d > (6 << 16)) { d -= 12 << 16; ++oct; }
         while (d < -(6 << 16)) { d += 12 << 16; --oct; }
         int a = d < 0 ? -d : d;
-        if (a > NEAR) continue;                                         // another note than the key's
-        if (best < 0 || a < best_d) { best = (int)i; best_d = a; best_oct = oct; }
+        if (a > near) continue;                                         // another note than the key's
+        if (best < 0 || a < best_d) { best = (int)i; best_d = a; *octaves = oct; }
+    }
+    return best;
+}
+static signed char key_octaves[SLOTS];            // what the arrows moved the last key's sound by. The audio thread's
+
+// The sound a hit plays and the octaves it is moved by, from the note its pitch goes to. A key of the keyboard pressed
+// just before plays its own sound when the note is that key's, give or take octaves (the arrows, which move the sound by
+// octaves), or, while the pitch is on its way or says no note clearly, the nearest key's; any other note (a sequence, MIDI, a finger
+// pattern) plays the sound of its pitch, the lowest F at the unit's octave 0 the first, two octaves round.
+static u32 sound_of(const Ahead& to, u32 slot, int* octaves, u32* pressed) {
+    const int NEAR = 22938;                                             // 0.35 of a semitone
+    int oct = 0, best = pending_near(to.note, NEAR, &oct);
+    if (best < 0 && to.still) best = pending_near(to.now, NEAR, &oct);
+    if (best < 0 && (to.far || to.how != AHEAD_SURE)) {
+        best = pending_near(to.note, to.far || to.how == AHEAD_LOST ? 6 << 16 : 3 << 15, &oct);
+        if (to.far || to.how == AHEAD_LOST) oct = key_octaves[slot];              // still far off: the octave is the last key's
     }
     if (best >= 0) {
         u32 p = pending[best];
         pending[best] = 0;
-        *octaves = best_oct;
+        key_octaves[slot] = (signed char)oct;
+        *octaves = oct;
         *pressed = 1;
         return p & 31u;
     }
-    int n = ((note + 32768) >> 16) - FIRST_NOTE;
+    int n = ((to.note + 32768) >> 16) - FIRST_NOTE;
     while (n < 0) n += SOUNDS;
     while (n >= SOUNDS) n -= SOUNDS;
     *octaves = 0;
@@ -273,7 +262,7 @@ extern "C" void oz32_voice_render(const Op1fVoiceBlock* now) {
     }
     u32 voice = now->voice < (u32)VOICES ? now->voice : 0u;
     if (now->events & (u32)OP1F_VOICE_FRESH) { v->t.on = 0; v->waiting = 0; v->fade = 0; }
-    if (now->events & (u32)OP1F_VOICE_BEGINS) {                 // a note: its sound picked at the next block
+    if (now->events & (u32)OP1F_VOICE_BEGINS) {                 // a note: its sound picked two blocks on
         // the last hit, if it still sounds, fades out over this block rather than stopping at once
         u32 tail = v->t.on;
         if (tail) {
@@ -286,7 +275,7 @@ extern "C" void oz32_voice_render(const Op1fVoiceBlock* now) {
         v->t.on = 0;
         v->fade = 0;
         if (shaped_serial[voice] == v->serial) shaped_serial[voice] = 0;
-        v->waiting = 1;
+        v->waiting = 2;
         v->first = now->step;
         v->wait_slot = now->slot & 7u;
         v->wait_velocity = (int)(now->velocity >> 24);
@@ -297,13 +286,20 @@ extern "C" void oz32_voice_render(const Op1fVoiceBlock* now) {
         voice_level[voice] = 0;
         return;
     }
+    if (v->waiting == 2u) {
+        v->waiting = 1;
+        v->second = now->step;
+        silence(out);
+        voice_level[voice] = 0;
+        return;
+    }
     if (v->waiting) {
         v->waiting = 0;
         u32 slot = v->wait_slot;
         int octaves = 0;
-        u32 sure = 0;
-        int note = note_ahead(v->first, now->step, &sure);
-        u32 pressed = 0, n = sound_of(note, sure, &octaves, &pressed);
+        const Ahead to = note_ahead(v->first, v->second, now->step);
+        const int note = to.note;
+        u32 pressed = 0, n = sound_of(to, slot, &octaves, &pressed);
         Oz32Patch p;
         patch_of(&kit[slot][n], &p);
         pan_of(&kit[slot][n], &v->left, &v->right);
@@ -344,7 +340,7 @@ extern "C" void oz32_voice_render(const Op1fVoiceBlock* now) {
 #if OZ32_HITLOG
         { u32 h = hl_head; hl_step[h & 63u] = (u32)note; hl_what[h & 63u] = (pressed << 16) | ((u32)(octaves & 0xff) << 8) | n | (voice << 24); hl_head = h + 1u; v->dbg_blocks = 1; }
 #endif
-        // the hit sounds from the next block (2.9 ms after the note): its setting up and a whole block together would pass
+        // the hit sounds from the next block (4.4 ms after the note): its setting up and a whole block together would pass
         // the cost declared
         silence(out);
         voice_level[voice] = 0;

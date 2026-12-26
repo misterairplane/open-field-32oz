@@ -14,8 +14,6 @@ There are eight ready-made kits too. Open the sound browser and look in the **32
 
 The last drum you played is the one you're changing. Its name is at the top left.
 
-> Keep portamento at 0. Otherwise a sequencer can play the wrong drum.
-
 ## Careful: it can get loud
 
 A few things can make a drum jump in volume:

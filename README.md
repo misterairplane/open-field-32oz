@@ -74,7 +74,6 @@ You get up to 16 drums, each with its A and B. Load them onto the keys to play t
 ## Good to know
 
 - Up to six drums ring at once. Drums in the same choke group cut each other off, like an open and a closed hat.
-- Keep portamento at 0, or a sequencer can play the wrong drum.
 - Your changes are saved with each synth sound by themselves.
 - Tried on an OP-1 Field, and a kit sent from it arrived on a real PO-32. Bringing drums in was tested with real PO-32 recordings, in an emulator. If something doesn't work for you, please open an issue.
 

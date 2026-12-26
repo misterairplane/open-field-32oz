@@ -64,7 +64,7 @@ The main screen has a new design.
 - A drum's A and B can each be panned left or right on their own.
 - Naming a drum works like the rest of the OP-1.
 - Fixed: clicks in the triangle wave, most heard on low, long drums.
-- Fixed: very fast notes could play the drum next to theirs, and the first hits after a start could play an octave low.
+- Fixed: keys could sometimes play the drum next to them, and the first hits after a start could play an octave low.
 
 ## Version 1 (December 11, 2026)
 
