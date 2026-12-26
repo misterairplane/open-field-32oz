@@ -297,8 +297,10 @@ static void peek(u32 ms) {
     for (u32 i = 0; i < 2u * PADS; ++i) peek_layout().pad[i >> 1][i & 1u].name[LAYER_NAME - 1] = 0;
     list.loaded = 1;
 }
-// The name a pad's sound goes by: its own, or its number (a PO-32 sends no names)
-static void pad_name(char* out, const Layer& y, u32 pad) {
-    if (y.name[0]) { u32 i = 0; for (; y.name[i] && i < 23u; ++i) out[i] = y.name[i]; out[i] = 0; return; }
-    put2(out, 0, pad + 1u);
+// Whether a pad's sound says the key and side it was stored from, as "6 a"; else it came from a PO-32, or from a layout
+// of the versions that named the sounds
+static u32 from_key(const Layer& y) {
+    u32 n = 0;
+    while (y.name[n] >= '0' && y.name[n] <= '9') ++n;
+    return n && n < 3u && y.name[0] != '0' && y.name[n] == ' ' && (y.name[n + 1u] == 'a' || y.name[n + 1u] == 'b') && !y.name[n + 2u];
 }

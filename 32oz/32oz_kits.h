@@ -4,7 +4,6 @@
 #pragma once
 enum { OZ32_KITS = 8, OZ32_SOUNDS = 24 };
 static const char OZ32_KIT_NAMES[OZ32_KITS][8] = {"deep", "dust", "metal", "tight", "boom", "glass", "noise", "lo-fi"};
-static const char OZ32_SOUND_NAMES[OZ32_SOUNDS][12] = {"kick", "kick 2", "snare", "snare 2", "rim", "clap", "tambo", "tom 1", "closed hat", "sub kick", "open hat", "tom 2", "tom 3", "ride", "metal", "crash", "conga 1", "conga 2", "clave", "blip", "zap", "burst", "sweep", "bass"};
 static const unsigned char OZ32_CHOKE[OZ32_SOUNDS] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
 static const unsigned char OZ32_KIT[OZ32_KITS][OZ32_SOUNDS][2][21] = {
     {   // deep

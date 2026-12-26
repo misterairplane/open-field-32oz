@@ -10,7 +10,7 @@
         "Swap two drums: hold lift and press two keys.",
         "Click a knob for tiny steps of 0.01, or hold shift on the edit pages for 0.1. The pitch shows its nearest note.",
         "Rate lock: on the pitch mod page, in sine mode, click ochre. The speed of modulation then follows the pitch, so the sound keeps its character.",
-        "A new main screen, and new designs for the edit pages.",
+        "A new main screen, and new designs for the edit pages. Drums go by their key's number, 1 to 24, instead of a name.",
         "A drum's A and B can each be panned left or right on their own. Fixed clicks in the triangle wave and keys that sometimes played the drum next to them."
       ]
     },

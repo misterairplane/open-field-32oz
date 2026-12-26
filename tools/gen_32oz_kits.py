@@ -167,7 +167,6 @@ def main():
              "#pragma once",
              "enum { OZ32_KITS = %d, OZ32_SOUNDS = 24 };" % len(kits),
              "static const char OZ32_KIT_NAMES[OZ32_KITS][8] = {%s};" % ", ".join('"%s"' % n for n, _ in kits),
-             "static const char OZ32_SOUND_NAMES[OZ32_SOUNDS][12] = {%s};" % ", ".join('"%s"' % s[0] for s in kits[0][1]),
              "static const unsigned char OZ32_CHOKE[OZ32_SOUNDS] = {%s};" % ", ".join(map(str, CHOKE)),
              "static const unsigned char OZ32_KIT[OZ32_KITS][OZ32_SOUNDS][2][%d] = {" % len(KEYS)]
     for name, sounds in kits:

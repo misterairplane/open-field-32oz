@@ -62,7 +62,7 @@ The main screen has a new design.
 
 - Click blue on any page to jump between A and B.
 - A drum's A and B can each be panned left or right on their own.
-- Naming a drum works like the rest of the OP-1.
+- Drums no longer have names. Each key has a number, 1 to 24, so you can put any sound anywhere.
 - Fixed: clicks in the triangle wave, most heard on low, long drums.
 - Fixed: keys could sometimes play the drum next to them, and the first hits after a start could play an octave low.
 

@@ -12,7 +12,7 @@
 
 There are eight ready-made kits too. Open the sound browser and look in the **32oz** folder: deep, dust, metal, tight, boom, glass, noise and lo-fi.
 
-The last drum you played is the one you're changing. Its name is at the top left.
+The last drum you played is the one you're changing. Its number is at the top left. The keys are numbered 1 to 24, and 1 is the lowest F. The number belongs to the key, so it stays put when you swap or copy sounds.
 
 ## Careful: it can get loud
 
@@ -30,7 +30,7 @@ Turn the OP-1's volume down first, play the drum, then turn it back up slowly. B
 
 Every drum has two versions, called **A** and **B**. They can be close to each other or completely different.
 
-The line under the drum's name shows where you are. The ball on the left means you hear A, on the right means B. In between you hear a mix of the two. This is called the morph.
+The line under the number shows where you are. The ball on the left means you hear A, on the right means B. In between you hear a mix of the two. This is called the morph.
 
 - `blue`: turn it to slide from A to B
 
@@ -133,7 +133,7 @@ This works like picking something up and putting it down.
 
 This copies only the side you're on. So you can also copy A onto B of the same drum: lift A, click `blue` to go to B, then drop.
 
-**To copy everything**, hold `shift` as well when you press `lift`. That takes both sides, the name, and the choke group. The screen says **lift a+b**.
+**To copy everything**, hold `shift` as well when you press `lift`. That takes both sides and the choke group. The screen says **lift a+b**.
 
 You can drop the same copy as many times as you like, even in another 32oz kit.
 
@@ -155,13 +155,16 @@ The two drums have changed places, with everything that belongs to them. Keep ho
 
 Page 9 is a picture of the PO-32's 16 buttons. Each circle is one of them. The left half is that drum's A, the right half its B. The blue curve shows which half is picked.
 
-1. Turn `grey` to pick a half.
-2. Hold the key of a drum and press `T4`. Its sound goes into that half.
-3. Do the same for every half you want to fill.
+1. Start empty: turn `ochre` to **+ new** and click it. If the pads have drums on them, it asks **clear?** first. Click again to clear them.
+2. Turn `grey` to pick a half.
+3. Hold the key of a drum and press `T4`. Its sound goes into that half, and the right side of the screen shows where it came from: **6 a** is key 6, side A.
+4. Do the same for every half you want to fill.
 
 You get the side you're hearing, A or B, and it can go into either half.
 
 Click `grey` to hear what's in the picked half. Hold `shift` and press `T4` to empty it.
+
+To empty all the pads, hold `shift` and keep `T4` pressed for about three seconds, until its button is all red. If you let go early, nothing is cleared.
 
 > On a PO-32, buttons above and below each other cut each other off. That's what the lines are for. Put drums that should ring together in different columns.
 
@@ -180,7 +183,7 @@ Press `orange` to stop halfway.
 
 **If the PO-32 doesn't catch it:** turn `orange` to raise the level a little, and try again. It starts at 15. Go up in small steps, because 100 is a great deal louder. The volume knob counts too.
 
-Only the drums are sent. Your patterns, names, choke groups and left/right settings stay on the OP-1.
+Only the drums are sent. Your patterns, choke groups and left/right settings stay on the OP-1.
 
 ## Do they sound the same?
 
@@ -217,7 +220,7 @@ A **dump** is a recording of a PO-32 sending its drums. 32oz can listen to one a
 2. Click `grey` to choose where it goes: **the keys**, to play it, or **the pads**, to send it on.
 3. Turn your OP-1 down, then click `ochre` to load it.
 
-On the keys, the drums go onto the 16 lowest keys, named 01 to 16. The other 8 keys stay as they are.
+On the keys, the drums go onto keys 1 to 16. The other 8 keys stay as they are.
 
 > Loading onto the keys wipes the 16 drums there, and you can't undo it. To keep them, switch to another synth sound first and pick 32oz there.
 
@@ -225,22 +228,13 @@ On the keys, the drums go onto the 16 lowest keys, named 01 to 16. The other 8 k
 
 You can keep the 16 pads of page 9 as a set, and get them back later.
 
-- **Keep it:** on page 10, turn `ochre` to the end, to **+ new**, and click it.
-- **Give it a name:** pick it and press `T4`.
+- **Keep it:** on page 9, hold `ochre` for about three seconds. Or go to page 10, turn `ochre` to **+ new**, and click it. **+ new** is only there when the pads have drums on them.
+- **Give it a name:** pick it and press `T4`. Turn `blue` to move along the name and `ochre` to change the letter. `T1` is ok, `T2` goes to the next letter, `T3` cancels, and `T4` deletes a letter. A name can have 12 letters.
 - **Delete it:** pick it, hold `shift` and press `T4`. Then press `T4` again to be sure, or `T3` to leave it.
 
-You can do it from page 9 too. Turn `ochre` to pick a set, and click it to load it. Hold `ochre` for about three seconds to save the pads into it.
+On page 9, the name under **layout** is where the pads get saved. **+ new** makes a new set, and a name saves over that one. Turn `ochre` to pick another, and click it to load it.
 
 > Loading and saving both replace what was there. You can't undo it.
-
-## Give a drum a name
-
-On pages 1 to 8, press `T4`.
-
-- `blue`: move along the name
-- `ochre`: change the letter
-
-`T1` is ok, `T2` goes to the next letter, `T3` cancels, and `T4` deletes a letter. A name can have 12 letters.
 
 ## Saving
 

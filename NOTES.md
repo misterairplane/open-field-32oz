@@ -25,11 +25,11 @@ Up to six voices. A sound played again chokes its last hit, and so does any othe
 | **decay** (grey) | The tone's decay | noise decay |
 | **balance** (orange) | Tone to noise | noise filter freq |
 
-A click of blue goes to the other side, on every page: the morph jumps all the way to A or to B, so the side being edited (the lighter letter of the rail under the name) is the one heard. An in-between morph is not kept. A click of another knob makes it turn by 0.01, as on the advanced pages. Playing a new sound picks the side its morph is nearer.
+A click of blue goes to the other side, on every page: the morph jumps all the way to A or to B, so the side being edited (the lighter letter of the rail under the number) is the one heard. An in-between morph is not kept. A click of another knob makes it turn by 0.01, as on the advanced pages. Playing a new sound picks the side its morph is nearer.
 
 ## The advanced pages
 
-T1 opens them; T2 and T3 go back and forth, T1 goes back to play, T4 names the sound; what the four keys do stands on pills where the unit's own pages have them. Each page edits the side picked, with ochre, grey and orange; blue still turns the morph, a ball on a rail from A to B under the name. A drawing of what the page edits stands above the values, each part in the colour of the knob that moves it; it is worked out from the values, so it moves with the knob.
+T1 opens them; T2 and T3 go back and forth, T1 goes back to play; what the four keys do stands on pills where the unit's own pages have them. Each page edits the side picked, with ochre, grey and orange; blue still turns the morph, a ball on a rail from A to B under the number. A drawing of what the page edits stands above the values, each part in the colour of the knob that moves it; it is worked out from the values, so it moves with the knob.
 
 **Decimals.** On the edit pages a knob moves its number by 0.1 with shift held. A click makes it move by 0.01, with or without shift, its decimals in brackets, `58.(93)`, until the next click or another page (blue's click goes to A or B, so the morph's hundredths begin with shift and a click). Otherwise a plain turn moves a whole step and keeps the decimals. Two clicks with shift take them away, to the nearest whole (blue: the morph's). On the play page clicks work the same, for the values with shift too, but shift turns the other four values and has no tenths. The pitch shows its nearest note, `58.9 (d6-)`: + or - when it is over a cent off. A hundredth of pitch is 1.2 cents, so every note has a hundredth without a sign. The values are libpo's 0.0 to 1.0 in 65,536 steps, just as a PO-32 transfer holds them. A kit with hundredths takes about 740 more characters of the 4 KB the unit has a sound for all packs together; with no room for them the kit is kept in tenths.
 
@@ -44,11 +44,13 @@ T1 opens them; T2 and T3 go back and forth, T1 goes back to play, T4 names the s
 9. **po-32**: see below
 10. **dumps**: see below
 
-**Copy and paste.** On 32oz's page, hold a key and press lift to copy the side it is on, its values and pan; hold a key and press drop to put the copy on the side that one is on. So A can go to B, of the same sound or of another. With shift, lift copies the whole sound (both sides, morph, choke group and name) and drop puts all of it there; a whole copy always drops whole. The copy stays until the next lift, and can be dropped on another 32oz kit. A drop replaces what was there and has no undo. With no key held, lift and drop are the unit's.
+**Copy and paste.** On 32oz's page, hold a key and press lift to copy the side it is on, its values and pan; hold a key and press drop to put the copy on the side that one is on. So A can go to B, of the same sound or of another. With shift, lift copies the whole sound (both sides, pan, morph and choke group) and drop puts all of it there; a whole copy always drops whole. The copy stays until the next lift, and can be dropped on another 32oz kit. A drop replaces what was there and has no undo. With no key held, lift and drop are the unit's.
 
-**Swap.** Hold lift with no key held, then press two keys: their sounds change places, whole (both sides, pan, morph, choke group and name). Lift still held, the next two keys swap too; let go after one key and nothing changes. Swap them again to go back.
+**Swap.** Hold lift with no key held, then press two keys: their sounds change places, whole (both sides, pan, morph and choke group). Lift still held, the next two keys swap too; let go after one key and nothing changes. Swap them again to go back.
 
-**Naming** (T4) is the unit's own way: the name is made where it stands, blue moves along it, ochre changes the letter, T1 is ok, T2 next, T3 cancel, T4 deletes a letter. 12 letters at most; a longer name from before keeps its letters.
+**Numbers.** A sound goes by its key's number, 1 to 24 from the lowest F; it is the key's and stays when sounds are copied or swapped. The factory kits' kinds (kick, snare and so on) are only in this text and in `tools/gen_32oz_kits.py`. Up to the version before, sounds had names, kept under `32oz_n`: they are no longer read, and are taken away when the kit is next kept.
+
+**Naming** a dump (T4 on page 10) is the unit's own way: the name is made where it stands, blue moves along it, ochre changes the letter, T1 is ok, T2 next, T3 cancel, T4 deletes a letter. 12 letters at most.
 
 ## The PO-32 page
 
@@ -56,10 +58,10 @@ Page 9 has a PO-32's sixteen pads, four by four, with a line between its columns
 
 | Control | Does |
 | --- | --- |
-| **grey** | Turn: picks half a pad, 1 A, 1 B, 2 A and so on; its sound is named on the right. Click: plays it |
+| **grey** | Turn: picks half a pad, 1 A, 1 B, 2 A and so on; on the right, the key and side its sound was stored from (`6 a`), or `filled` for a PO-32's. Click: plays it |
 | hold a key + **T4** (store) | Puts that key's sound, from the side it is on, into the picked half. Any side goes into any half |
-| **shift + T4** (clear) | Empties the picked half |
-| **ochre** | Turn: picks a layout or a dump of page 10, or `+ new`. Click: loads it over the pads. Hold for two and a half seconds: keeps the pads there |
+| **shift + T4** (clear) | Empties the picked half. Held for two and a half seconds, all the pads: the pill fills with red |
+| **ochre** | Turn: picks a layout or a dump of page 10, or `+ new`. Click: loads it over the pads; on `+ new`, empties them, after a second click if they hold sounds. Hold for two and a half seconds: keeps the pads there. The page always comes up with the entry the pads are from, or `+ new` |
 | **orange** | Turn: the level it sends at, 1 to 100. Hold for two and a half seconds: sends the pads to the PO-32. Press while it is sending: stops |
 | **blue** | Morph, and its click A or B, as everywhere |
 
@@ -73,7 +75,7 @@ Page 10 holds the kept layouts and the dumps, numbered `01` and up as they come,
 
 | Knob | Does |
 | --- | --- |
-| **ochre** | Turn: picks an entry. Click: loads it; on the last one, `+ new`, keeps the pads of page 9 as a new layout |
+| **ochre** | Turn: picks an entry. Click: loads it; on the last one, `+ new`, there while the pads hold sounds, keeps the pads of page 9 as a new layout |
 | **grey** | Where a load goes: the keys or the pads |
 | **orange** | Click: receives a transfer, or stops |
 
@@ -81,7 +83,7 @@ Page 10 holds the kept layouts and the dumps, numbered `01` and up as they come,
 
 **By ear**, 32oz listens to all the OP-1 plays: its input when that is on, or a tape with the transfer on it, played at its normal speed. It goes on listening while you are on other pages, for up to five minutes. The dump is kept once its sounds are over.
 
-**Onto the keys**, the sixteen sounds go on the sixteen lowest keys in order, A and B both, in the kit of the slot shown; the other eight keep theirs. A sound with one side only gets it on both. They start with the morph at A, the pan in the middle and no choke group. A PO-32 sends no names, so they are named `01` to `16`. Patterns are left out.
+**Onto the keys**, the sixteen sounds go on the sixteen lowest keys in order, A and B both, in the kit of the slot shown; the other eight keep theirs. A sound with one side only gets it on both. They start with the morph at A, the pan in the middle and no choke group. Patterns are left out.
 
 ## Kits
 
@@ -93,7 +95,7 @@ On misterairplane’s OP-1F:
 
 - The pack loads, its page is made and stands in; 32oz picked from the engine list; the play page, all advanced pages, shift labels, morph, side picking and naming (edit, keep) driven by keys and knobs and looked at on screen.
 - Page 8 at 0 in the factory kits, the new key layout (snare 2 on the G sharp, bass on the top E), and a choke group set with shift and blue, looked at on screen. A closed hat and an open hat in group 1: the open hat's tail is gone within 30 ms of the closed hat, by the fade.
-- Swap: two sounds with their names, two pairs in one hold of lift, the same key twice, let go after one key, after a restart, and copy and paste beside it.
+- Swap: two sounds, two pairs in one hold of lift, the same key twice, let go after one key, after a restart, and copy and paste beside it.
 - 72 keys struck 25 to 300 ms apart, alone and beside 30 other packs, and an octave down: every one its own drum in its own octave.
 - A factory kit; all 24 keys hit the right sound; the endless sequencer (a walk through all 24 sounds, and a sequence of four-note chords) and finger hit the sound of each note (282 hits, none wrong); with portamento at 8192 the 24 keys still hit their own sounds. The pattern sequencer could not be started from the emulator's scripts, so it is untested; the recorded output has the hits at about -4 dBFS peak, no clipping, no DC, and silence after.
 - Cost: declared 40,000 cycles a voice block. With the deep kit, then editing: 37,381 at most, 21,789 on average, 0 over. The boom kit (drive and EQ on every sound) has reached about 45,000 in a block, under the base's switch-off line (twice the declared). The four-shaped-voice limit bounds the total.
@@ -118,6 +120,7 @@ Version 2's dumps, list and kits, in the emulator on the same base unless it say
 - The same dumps as WAV files in the folder, read and kept; a WAV file with no transfer in it says so.
 - A dump recorded from the line input to the tape and played back with 32oz listening: all 32 sounds, the same values again.
 - A whole dump played into the line input, with and without a master effect: all 32 sounds, the same values as from its file. **Not yet tried with a real PO-32 or on the unit's own jack.** Listening costs about 7,600 cycles a block.
+- Layouts, step by step on screen: an empty one, `+ new` missing on page 10 until a pad is filled, kept from page 10 and from page 9, cleared by the long press and not by one let go early, the question before a filled one is emptied, and the pads' own entry coming back after the list was looked through, stored to, and deleted.
 - The list: load onto the keys and the pads, a new layout, naming, delete; layouts kept by an earlier build. Naming a sound. The new pictures and pills, looked at on screen.
 - Kits of an earlier version on the disk: all eight brought up to date at the first start, the same as a clean install's; two changed ones and an added one left alone, a deleted one written again; nothing done at the second start.
 - The knobs' records: libpo's decoder and builder agree on them, and a send recorded in the emulator reads back with them.

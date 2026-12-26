@@ -22,11 +22,11 @@
 // and sent to it. Dumps (the tenth) is the list of kept layouts and of a PO-32's dumps, read from WAV
 // files or heard (32oz_list.h, 32oz_ear.h, README.md). With shift,
 // blue on the play page is the sound's choke group (off, 1 to 4): a hit fades out (5.8 ms) the last hit of every
-// other sound of its group. T4 names the sound as the unit names things: blue moves along the name, ochre changes the
+// other sound of its group. T4 names a dump as the unit names things: blue moves along the name, ochre changes the
 // letter, T1 ok, T2 next, T3 cancel, T4 deletes a letter.
 //
-// A kit is kept with its synth sound under the keys 32oz_a, 32oz_b, 32oz_c (eight sounds each) and 32oz_n (the
-// names): saved with the sound when the unit saves it. A sound that keeps no kit plays the factory kit its one value
+// A kit is kept with its synth sound under the keys 32oz_a, 32oz_b, 32oz_c (eight sounds each) and 32oz_x: saved
+// with the sound when the unit saves it. A sound that keeps no kit plays the factory kit its one value
 // `kit` names (the eight sounds of the folder set it).
 #include "build_r6e_card.h"
 #include "32oz_dsp.h"
@@ -41,7 +41,7 @@ typedef unsigned short u16;
 extern "C" const Op1fCard op1f_card_32oz OP1F_NAMED("op1f_card_32oz");
 
 enum { ASK_ENGINE = 0, FRAME_LEVEL_4 = 40, BLOCK_LEVEL_9 = 52, FRAMES = 128, SLOTS = 8, SOUNDS = 24, VOICES = 6,
-       NAME_MOST = 23, VOICE_BYTES = 512, FIRST_NOTE = 53 };     // 53: the lowest F, at octave 0
+       NAME_MOST = 15, VOICE_BYTES = 512, FIRST_NOTE = 53 };     // 53: the lowest F, at octave 0
 enum { KEY_T1 = 6, KEY_LIFT = 10, KEY_DROP = 11, KEY_SHIFT = 38, KEY_CLICK0 = 54, KEY_PRESS0 = 61, KNOBS = 4 };
 // The keyboard's keys by the firmware's numbers, from the lowest F to the highest E: the sound each one plays.
 static const unsigned char PIANO[24] = {39, 13, 40, 14, 41, 15, 42, 28, 32, 29, 22, 30, 31, 23, 48, 24, 49, 25, 50, 51, 26, 52, 27, 53};
@@ -53,7 +53,7 @@ enum { PAGES = 10, PAGE_PO32 = 8, PAGE_DUMPS = 9 };        // the last is the li
 
 enum { CHOKES = 4 };                             // choke groups 1 to 4; 0 is off
 enum { PAN_MIDDLE = 32768 };                     // a pan: 0 left, 32768 the middle, 65535 right
-struct Sound { u16 a[P_COUNT], b[P_COUNT]; u16 pan[2]; u16 morph, choke; char name[NAME_MOST + 1]; };   // pan: A's and B's
+struct Sound { u16 a[P_COUNT], b[P_COUNT]; u16 pan[2]; u16 morph, choke; };   // pan: A's and B's
 static Sound kit[SLOTS][SOUNDS];                  // written by the frame function, read by `render` at a hit
 
 // a / b for a divisor that is not 0, by shifts (the pack links no division)
@@ -103,9 +103,6 @@ static void factory(u32 slot, u32 which) {
         d.pan[0] = d.pan[1] = PAN_MIDDLE;
         d.morph = 0;
         d.choke = OZ32_CHOKE[s];
-        u32 n = 0;
-        while (OZ32_SOUND_NAMES[s][n] && n < (u32)NAME_MOST) { d.name[n] = OZ32_SOUND_NAMES[s][n]; ++n; }
-        d.name[n] = 0;
     }
 }
 
@@ -410,7 +407,8 @@ static volatile u32 lifts, drops;                 // lift and drop with a key he
 static volatile u32 lift_held, swap_first;        // swap_first: its sound + 1, 0 for none
 enum { SWAPS = 4 };
 static volatile u32 swaps[SWAPS], swaps_head;     // two sounds that change places: the one << 8 | the other
-static volatile u32 stores, clears;               // the PO-32 page's T4: with a key held, count << 8 | its sound; with shift (the list's too)
+static volatile u32 stores, clears;               // T4: on the PO-32 page with a key held, count << 8 | its sound; on the list with shift
+static volatile u32 wipes;                        // the PO-32 page's shift and T4 pressed down and let go: odd while it is down
 static volatile u32 pads_up;                      // the frame's: the PO-32 page is up
 static volatile u32 presses[KNOBS];               // on it, each knob pressed down and let go: odd while it is down
 
@@ -456,6 +454,7 @@ extern "C" int oz32_input(const Op1fInput* e) {
         return OP1F_SEEN;                                                  // the firmware still makes the click of it
     }
     if (what == (u32)OP1F_UP) {                                           // the up of a key whose down was taken
+        if (key == (u32)KEY_T1 + 3u && (wipes & 1u)) wipes = wipes + 1u;
         if (key == (u32)KEY_LIFT) { lift_held = 0; swap_first = 0; }
         return 1;
     }
@@ -471,7 +470,8 @@ extern "C" int oz32_input(const Op1fInput* e) {
         return 1;
     }
     u32 with = what == (u32)OP1F_DOWN_SHIFT ? 0x80u : 0u;
-    if (with && key == (u32)KEY_T1 + 3u && (pads_up || mode_now == (u32)MODE_LIST)) { clears = clears + 1u; return 1; }
+    if (with && key == (u32)KEY_T1 + 3u && pads_up) { if (!(wipes & 1u)) wipes = wipes + 1u; return 1; }
+    if (with && key == (u32)KEY_T1 + 3u && mode_now == (u32)MODE_LIST) { clears = clears + 1u; return 1; }
     if (with && key != (u32)KEY_LIFT && key != (u32)KEY_DROP) return 0;    // shift and T1 is the engine list's
     if (key >= (u32)KEY_CLICK0 && key < (u32)(KEY_CLICK0 + KNOBS)) { clicked[key - KEY_CLICK0] = clicked[key - KEY_CLICK0] + 1u; return 1; }
     if ((key == (u32)KEY_LIFT || key == (u32)KEY_DROP) && mode_now != (u32)MODE_NAME) {
@@ -507,7 +507,8 @@ extern "C" void oz32_shown(unsigned where, unsigned how) {
 
 // ---------------------------------------------------------------- keeping the kits with the sounds (level 7)
 
-// 32oz_a to 32oz_c: libpo's 21 values of A and B and the morph, eight sounds each; 32oz_n the names; 32oz_x the
+// 32oz_a to 32oz_c: libpo's 21 values of A and B and the morph, eight sounds each; 32oz_n the names, up to
+// the version that dropped them (it is taken away when a kit is kept); 32oz_x the
 // choke groups of all 24 sounds, then their pans, A and B in turn ("v":3; a "v":2 held no pans; a "v":1 held three
 // values a sound, the choke the third). What a kept kit does not hold reads as no choke and the pan in the middle. A
 // 32oz from before the pans reads a "v":3 too, and leaves the pans.
@@ -555,7 +556,6 @@ static void copy_sound(Sound& d, const Sound& s) {
     d.pan[1] = s.pan[1];
     d.morph = s.morph;
     d.choke = s.choke;
-    for (u32 i = 0; i <= (u32)NAME_MOST; ++i) d.name[i] = s.name[i];
 }
 
 static const char* find(const char* t, const char* what) {
@@ -589,20 +589,10 @@ static int read_slot(u32 slot) {
             }
         }
     }
-    for (u32 s = 0; s < (u32)SOUNDS; ++s) got[s].name[0] = 0;
-    int n = op1f_value_get(&op1f_card_32oz, OP1F_KEEP_SYNTH, slot, KEY_NAMES[3], text, sizeof text);
-    if (n == OP1F_NOT_NOW) return n;
-    const char* d = n >= 0 ? find(text, "\"n\":\"") : 0;
-    for (u32 s = 0; d && s < (u32)SOUNDS; ++s) {
-        u32 c = 0;
-        while (*d && *d != '|' && *d != '"') { if (c < (u32)NAME_MOST) got[s].name[c++] = *d; ++d; }
-        got[s].name[c] = 0;
-        if (*d == '|') ++d;
-    }
     for (u32 s = 0; s < (u32)SOUNDS; ++s) { got[s].choke = 0; got[s].pan[0] = got[s].pan[1] = 2048; }   // 12 bits still
-    n = op1f_value_get(&op1f_card_32oz, OP1F_KEEP_SYNTH, slot, KEY_NAMES[4], text, sizeof text);
+    int n = op1f_value_get(&op1f_card_32oz, OP1F_KEEP_SYNTH, slot, KEY_NAMES[4], text, sizeof text);
     if (n == OP1F_NOT_NOW) return n;
-    d = n >= 0 ? find(text, "\"d\":\"") : 0;
+    const char* d = n >= 0 ? find(text, "\"d\":\"") : 0;
     // (the base hands a value back with its members in an order of its own: no comma after the 1 or the 3)
     u32 per = n >= 0 && find(text, "\"v\":1") ? 3u : 1u;      // the first form: v. sens of A and B, then the choke
     for (u32 s = 0; d && s < (u32)SOUNDS; ++s) {
@@ -642,10 +632,7 @@ static int read_slot(u32 slot) {
         }
         *v = d ? (u16)((*v << 4) | ((low >> (8u - 4u * in3)) & 15u)) : from12(*v, range);
     }
-    for (u32 s = 0; s < (u32)SOUNDS; ++s) {
-        if (!got[s].name[0]) { got[s].name[0] = '?'; got[s].name[1] = 0; }
-        copy_sound(kit[slot][s], got[s]);
-    }
+    for (u32 s = 0; s < (u32)SOUNDS; ++s) copy_sound(kit[slot][s], got[s]);
     return 0;
 }
 
@@ -661,10 +648,11 @@ static int write_form(u32 slot, u32 fine) {
     u32 range = 0;
     int bad = 0;
     if (!fine) op1f_value_set(&op1f_card_32oz, OP1F_KEEP_SYNTH, slot, KEY_NAMES[KEY_FINE], 0);
+    op1f_value_set(&op1f_card_32oz, OP1F_KEEP_SYNTH, slot, KEY_NAMES[KEY_NAMED], 0);
     for (u32 k = 0; k < 5u; ++k) {
+        if (k == (u32)KEY_NAMED) continue;        // the sounds' names, in the versions that had them
         u32 at = 0;
-        const char* head = k == (u32)KEY_EXTRA ? (fine ? "{\"v\":4,\"d\":\"" : "{\"v\":3,\"d\":\"") : k == (u32)KEY_NAMED ? "{\"v\":1,\"n\":\""
-                         : fine ? "{\"v\":2,\"d\":\"" : "{\"v\":1,\"d\":\"";
+        const char* head = k == (u32)KEY_EXTRA ? (fine ? "{\"v\":4,\"d\":\"" : "{\"v\":3,\"d\":\"") : fine ? "{\"v\":2,\"d\":\"" : "{\"v\":1,\"d\":\"";
         while (*head) text[at++] = *head++;
         if (k < 3u) {
             for (u32 s = 0; s < (u32)PER_KEY; ++s)
@@ -672,18 +660,13 @@ static int write_form(u32 slot, u32 fine) {
                     u32 v = *value_at(sounds[k * PER_KEY + s], i);
                     at = put12(at, fine ? v >> 4 : to12(v, range_at(i)));
                 }
-        } else if (k == 4u) {
+        } else {
             for (u32 s = 0; s < (u32)SOUNDS; ++s) {
                 at = put12(at, sounds[s].choke);
             }
             for (u32 i = 0; i < 2u * SOUNDS; ++i) {
                 u32 v = sounds[i >> 1].pan[i & 1u];
                 at = put12(at, fine ? v >> 4 : to12(v, 10000u));
-            }
-        } else {
-            for (u32 s = 0; s < (u32)SOUNDS; ++s) {
-                for (const char* c = kit[slot][s].name; *c; ++c) text[at++] = (*c == '|' || *c == '"' || *c == '\\') ? ' ' : *c;
-                if (s + 1u < (u32)SOUNDS) text[at++] = '|';
             }
         }
         text[at++] = '"';
@@ -868,6 +851,7 @@ static void say(char* out, u32 p, u32 v, u32 h) {
 }
 
 enum { SH_PL1, SH_PL2, SH_PL3, SH_PL4, SH_AR2, SH_AR3, SH_LHB, SH_LRB, SH_CUR, SHAPES };
+enum { HOLD_T4 = KNOBS };
 static struct {
     void* doc;
     u32 stood, said_stand, mode, page, side, shift, now_ms;
@@ -883,9 +867,10 @@ static struct {
     void* shape[SHAPES];
     u32 shape_on;
     u32 half;                                     // the PO-32 page: the half pad picked (twice the pad, and 1 for its B)
-    u32 naming, onto, asked;                      // an entry of the list is named, not a sound; loads go on the pads; a delete is asked
-    u32 stores_taken, clears_taken, presses_taken[KNOBS], press_ms[KNOBS];
-    u32 hold;                                     // the knob held down for what takes HOLD_MS, 0 for none
+    u32 onto, asked;                              // loads go on the pads; a delete is asked
+    u32 stores_taken, clears_taken, wipes_taken, presses_taken[KNOBS], press_ms[KNOBS + 1];
+    u32 hold;                                     // the knob held down for what takes HOLD_MS (HOLD_T4: shift and T4), 0 for none
+    u32 fresh, fresh_ms;                          // an empty layout is asked for while the pads hold sounds: a second click makes it
     u32 lifts_taken, drops_taken, swaps_taken, note_ms;        // note: what a key did, said for a second
     const char* note;
 } ui;
@@ -1019,6 +1004,8 @@ static int name_char(char c) {
     for (int i = 0; CHARS_OF_NAMES[i]; ++i) if (CHARS_OF_NAMES[i] == c) return i;
     return 0;
 }
+// What a sound goes by: its key's number, 1 to 24, the lowest F the first
+static u32 put_key(char* out, u32 n) { u32 at = put_num(out, 0, (int)n + 1); out[at] = 0; return at; }
 static u32 len_of(const char* s) { u32 n = 0; while (s[n]) ++n; return n; }
 
 // The side of a held key's sound: the one edited where it is the sound on the page, else the one its morph is nearer
@@ -1034,14 +1021,22 @@ static void try_pad(u32 ms) {                      // the half pad's sound, hear
     block_start(&try_voice[n & 1u]);
     try_asked = n;
 }
+// The entry the pads were loaded from or kept in, none for a new layout: picked again whenever their page comes up, so that
+// looking through the dumps never changes where the pads are kept
+static char grid_name[ENTRY_NAME];
+static u32 grid_due;
+static void pick_grids() {
+    if (!grid_due || list.read != (u32)READ_DONE) return;
+    grid_due = 0;
+    u32 to = list.count;
+    for (u32 i = 0; grid_name[0] && i < list.count; ++i) if (same(list.name[i], grid_name)) to = i;
+    if (to != list.pick) { list.pick = to; list_word[0] = 0; pick_changed(); }
+}
 // The entry picked in the list put on the pads
 static u32 load_pads(u32 ms) {
     if (!list.loaded || !layers_of(PEEK)) { say_note(list.loaded ? "empty" : "reading", ms); return 0; }
     copy_layout(GRID, PEEK);
-    for (u32 i = 0; i < 2u * PADS; ++i) {
-        Layer& y = grid_layout().pad[i >> 1][i & 1u];
-        if (y.used) pad_name(y.name, peek_layout().pad[i >> 1][i & 1u], i >> 1);
-    }
+    copy(grid_name, list.name[list.pick], sizeof grid_name);
     write_soon(1, ms);
     say_note("loaded", ms);
     return 1;
@@ -1061,14 +1056,32 @@ static u32 load_keys(u32 slot, u32 ms) {
         s.pan[0] = s.pan[1] = PAN_MIDDLE;
         s.morph = 0;
         s.choke = 0;
-        pad_name(s.name, *a, n);
     }
     ui.side = 0;
     edited(slot, ms);
     return 1;
 }
+// The pads emptied: a new layout, kept as a new entry unless one is picked again
+static void clear_pads(u32 ms, const char* said) {
+    clear_kept(GRID);
+    ui.half = 0;
+    ui.fresh = 0;
+    grid_name[0] = 0;
+    grid_due = 1;
+    write_soon(1, ms);
+    say_note(said, ms);
+}
+// + new clicked on the PO-32 page: at once when nothing is lost by it, else at a second click
+static void new_pads(u32 ms) {
+    if (!layers_of(GRID) || ui.fresh) { clear_pads(ms, "new"); return; }
+    ui.fresh = 1;
+    ui.fresh_ms = ms;
+}
+// The list offers + new only while there is a layout to keep: how many entries can be picked there
+static u32 rows_of_list() { return list.count + (layers_of(GRID) ? 1u : 0u); }
 // The pads kept: in the entry picked, or as a new one
 static void store_pads(u32 ms) {
+    if (!layers_of(GRID)) { say_note("no sounds", ms); return; }
     if (list.read != (u32)READ_DONE || tape.on || listening) { say_note("reading", ms); return; }
     char to[ENTRY_NAME];
     u32 from = 0;
@@ -1076,8 +1089,10 @@ static void store_pads(u32 ms) {
     else { copy(to, list.name[list.pick], sizeof to); from = kept_layout[PEEK].from; }
     copy_layout(PEEK, GRID);
     kept_layout[PEEK].from = from;
-    say_note(write_kept(to, PEEK) ? "stored" : "no room", ms);
     list.loaded = 0;
+    if (!write_kept(to, PEEK)) { say_note("no room", ms); return; }
+    say_note("stored", ms);
+    copy(grid_name, to, sizeof grid_name);
     read_again(to);
 }
 static void rename_entry(u32 ms) {
@@ -1088,21 +1103,24 @@ static void rename_entry(u32 ms) {
     if (taken(to) || same(to, "grid.po32") || same(to, "level.po32")) { list_say("name is taken", ms); return; }
     if (!write_kept(to, PEEK)) { list_say("no room", ms); return; }
     op1f_remove(&op1f_card_32oz, 0, list.name[list.pick]);
+    if (same(grid_name, list.name[list.pick])) copy(grid_name, to, sizeof grid_name);
     read_again(to);
 }
 static void delete_entry(u32 ms) {
     if (is_new()) return;
     int r = op1f_remove(&op1f_card_32oz, 0, list.name[list.pick]);
     list_say(r == 0 ? "deleted" : "not deleted", ms);
+    if (r == 0 && same(grid_name, list.name[list.pick])) grid_name[0] = 0;
     u32 near = list.pick + 1u < list.count ? list.pick + 1u : list.pick ? list.pick - 1u : 0u;
     char to[ENTRY_NAME];
     copy(to, list.name[near], sizeof to);
     read_again(to);
 }
-// The PO-32 page: T4 puts the held key's side on the pad picked, with shift takes the pad's away;
+// The PO-32 page: T4 puts the held key's side on the pad picked, with shift takes the pad's away, held all of them;
 // ochre held keeps the pads in the entry picked, orange held sends it, and orange pressed while it is sent stops it.
 static void pads_input(u32 slot, u32 ms) {
     if (list.read <= (u32)READ_GRID) return;      // the pads are not read yet
+    pick_grids();
     u32 w = stores;
     if (w != ui.stores_taken) {
         ui.stores_taken = w;
@@ -1115,17 +1133,26 @@ static void pads_input(u32 slot, u32 ms) {
             Layer& y = grid_layout().pad[ui.half >> 1][ui.half & 1u];
             for (u32 i = 0; i < (u32)P_COUNT; ++i) y.p[i] = v[i];
             for (u32 i = 0; i < (u32)LAYER_NAME; ++i) y.name[i] = 0;
-            copy(y.name, s.name, LAYER_NAME);
+            u32 at = put_key(y.name, n);
+            y.name[at] = ' '; y.name[at + 1u] = side ? 'b' : 'a'; y.name[at + 2u] = 0;
             y.used = 1;
             write_soon(1, ms);
             say_note("stored", ms);
         }
     }
-    if (clears != ui.clears_taken) {
-        ui.clears_taken = clears;
-        grid_layout().pad[ui.half >> 1][ui.half & 1u].used = 0;
-        write_soon(1, ms);
-        say_note("cleared", ms);
+    if (wipes != ui.wipes_taken) {                // shift and T4: let go soon the pad picked, held all of them
+        ui.wipes_taken = wipes;
+        if (wipes & 1u) {
+            ui.press_ms[HOLD_T4] = ms;
+            ui.hold = send_state == (u32)SEND_IDLE ? (u32)HOLD_T4 : 0u;
+        } else if (ui.hold == (u32)HOLD_T4) {
+            ui.hold = 0;
+            if (ms - ui.press_ms[HOLD_T4] < 500u) {
+                grid_layout().pad[ui.half >> 1][ui.half & 1u].used = 0;
+                write_soon(1, ms);
+                say_note("cleared", ms);
+            }
+        }
     }
     for (u32 k = 1; k < (u32)KNOBS; k += 2u) {    // ochre and orange
         u32 n = presses[k];
@@ -1140,6 +1167,8 @@ static void pads_input(u32 slot, u32 ms) {
     if (ui.hold && ms - ui.press_ms[ui.hold] >= (u32)HOLD_MS) {
         if (ui.hold == 1u) {
             store_pads(ms);
+        } else if (ui.hold == (u32)HOLD_T4) {
+            clear_pads(ms, "cleared");
         } else {
             send_length = po32_frame(&grid_layout(), send_bytes);
             send_all = 2u * SEND_QUIET + udiv(send_length * 8u * 2349u, 4096u);     // 0.5733 of a block a bit
@@ -1156,6 +1185,7 @@ static void go(u32 page) {
     ui.page = page;
     ui.mode = page == (u32)PAGE_DUMPS ? MODE_LIST : MODE_ADVANCED;
     ui.asked = 0;
+    grid_due = page == (u32)PAGE_PO32;
 }
 static void step_page(u32 back) { go(back ? (ui.page == 0u ? PAGES - 1u : ui.page - 1u) : ui.page + 1u >= (u32)PAGES ? 0u : ui.page + 1u); }
 
@@ -1173,30 +1203,28 @@ static void take_input(u32 slot, u32 ms, u32 shift) {
         else if (ui.mode == MODE_ADVANCED) {
             if (t == 0u) ui.mode = MODE_PLAY;
             else if (t < 3u) step_page(t == 1u);
-            else if (!on_pads) { copy(ui.name, s.name, sizeof ui.name); ui.cursor = 0; ui.naming = 0; ui.mode = MODE_NAME; }
         } else if (ui.mode == MODE_LIST) {
             if (ui.asked) {                       // delete: T4 again takes it off, T3 leaves it
                 if (t == 3u) delete_entry(ms);
                 if (t >= 2u) ui.asked = 0;
             } else if (t == 0u) ui.mode = MODE_PLAY;
             else if (t < 3u) step_page(t == 1u);
-            else if (!is_new() && list.loaded && !is_wave(list.pick)) { bare(ui.name, list.name[list.pick], ENTRY_TYPED); ui.cursor = 0; ui.naming = 1; ui.mode = MODE_NAME; }
+            else if (!is_new() && list.loaded && !is_wave(list.pick)) { bare(ui.name, list.name[list.pick], ENTRY_TYPED); ui.cursor = 0; ui.mode = MODE_NAME; }
         } else {                                  // a name, as the unit's own are made: ok, next, cancel, delete a letter
-            u32 len = len_of(ui.name), most = ui.naming || len < (u32)ENTRY_TYPED ? (u32)ENTRY_TYPED : len;
+            u32 len = len_of(ui.name), most = ENTRY_TYPED;
             if (t == 0u) {
                 while (len > 0u && ui.name[len - 1u] == ' ') ui.name[--len] = 0;
                 u32 lead = 0;
                 while (ui.name[lead] == ' ') ++lead;
                 for (u32 i = 0; lead && i + lead <= len; ++i) ui.name[i] = ui.name[i + lead];
-                if (ui.naming) rename_entry(ms);
-                else if (ui.name[0]) { copy(s.name, ui.name, sizeof s.name); changed = 1; }
+                rename_entry(ms);
             } else if (t == 1u) { if (ui.cursor + 1u < (len < most ? len + 1u : len)) ++ui.cursor; }
             else if (t == 3u && len) {
                 if (ui.cursor >= len) ui.cursor = len - 1u;
                 for (u32 i = ui.cursor; i < len; ++i) ui.name[i] = ui.name[i + 1u];
                 if (ui.cursor + 1u >= len && ui.cursor) --ui.cursor;
             }
-            if (t == 0u || t == 2u) ui.mode = ui.naming ? MODE_LIST : MODE_ADVANCED;
+            if (t == 0u || t == 2u) ui.mode = MODE_LIST;
         }
     }
     if (ui.mode == MODE_LIST && clears != ui.clears_taken && !is_new() && list.loaded) ui.asked = 1;     // shift and T4: delete, asked first
@@ -1207,6 +1235,8 @@ static void take_input(u32 slot, u32 ms, u32 shift) {
         ui.hold = 0;
         ui.stores_taken = stores;
         ui.clears_taken = clears;
+        ui.wipes_taken = wipes;
+        ui.fresh = 0;
         for (u32 k = 0; k < (u32)KNOBS; ++k) ui.presses_taken[k] = presses[k];
     }
     // a key held and lift: its sound copied; and drop: the copy put on that key
@@ -1248,9 +1278,12 @@ static void take_input(u32 slot, u32 ms, u32 shift) {
         say_note("swapped", ms);
     }
     if (swap_first) say_note("swap with", ms);
+    if (ui.fresh && ms - ui.fresh_ms > 2500u) ui.fresh = 0;
+    if (ui.fresh) say_note("clear?", ms);
     if (ui.note && ms - ui.note_ms > 1000u) ui.note = 0;
     if (on_pads) { pads_input(slot, ms); on_pads = ui.mode == MODE_ADVANCED; }
     const u32 on_list = ui.mode == MODE_LIST;
+    if (on_list && list.read == (u32)READ_DONE && is_new() && list.count && !layers_of(GRID)) { list.pick = list.count - 1u; pick_changed(); }
     // the knobs' clicks: a click makes a number's knob turn hundredths, shift or not, and the next one ends it; blue goes
     // to the other side, the morph with it, so that what is edited is what is heard (its hundredths begin with shift)
     for (u32 k = 0; k < (u32)KNOBS; ++k) {
@@ -1261,7 +1294,7 @@ static void take_input(u32 slot, u32 ms, u32 shift) {
         if (on_list) {                            // ochre: load, or keep the pads as a new one; grey: where a load goes; orange: listen, or stop
             if (k == 1u) {
                 ui.asked = 0;
-                if (is_new()) store_pads(ms);
+                if (is_new()) { if (layers_of(GRID)) store_pads(ms); }
                 else if (!list.loaded) list_say("reading", ms);
                 else if (is_wave(list.pick)) list_say("no po-32 data", ms);
                 else if (!ui.onto) list_say(load_keys(slot, ms) ? "on the keys" : "empty", ms);
@@ -1276,7 +1309,7 @@ static void take_input(u32 slot, u32 ms, u32 shift) {
             s.morph = ui.side ? 65535 : 0;
             changed = 1;
         } else if (k == 0u) ui.hundredths &= ~1u;
-        else if (on_pads) { if (k == 1u && ms - ui.press_ms[1] < 500u) load_pads(ms); else if (k == 2u) try_pad(ms); }
+        else if (on_pads) { if (k == 1u && ms - ui.press_ms[1] < 500u) { if (is_new() && list.read == (u32)READ_DONE) new_pads(ms); else load_pads(ms); } else if (k == 2u) try_pad(ms); }
         else {
             u32 p = knob_value(k, 0);
             if (p == (u32)P_MOD_MODE) {           // its words need no hundredths: the click is the ratio lock's, where there is a ratio
@@ -1314,7 +1347,7 @@ static void take_input(u32 slot, u32 ms, u32 shift) {
             ui.clicked_once &= ~(1u << k);
             u32 fine = (ui.hundredths >> k) & 1u ? 2u : ui.mode == MODE_ADVANCED ? sh : 0u;   // with shift the play page has other values
             if (ui.mode == MODE_NAME) {           // blue the letter, ochre what it is; past the end, a new one after the last
-                u32 len = len_of(ui.name), most = ui.naming || len < (u32)ENTRY_TYPED ? (u32)ENTRY_TYPED : len;
+                u32 len = len_of(ui.name), most = ENTRY_TYPED;
                 if (k == 0u) {
                     int c = (int)ui.cursor + steps, top = (int)(len < most ? len : len - 1u);
                     ui.cursor = (u32)(c < 0 ? 0 : c > top ? top : c);
@@ -1330,10 +1363,11 @@ static void take_input(u32 slot, u32 ms, u32 shift) {
             if (on_list || (on_pads && k == 1u)) {                   // ochre: an entry of the list, a new one past the last
                 if (on_list && k == 2u) ui.onto = steps > 0;
                 if (k != 1u || list.read != (u32)READ_DONE || listening) continue;
-                int c = (int)list.pick + steps, top = (int)list.count;
+                int c = (int)list.pick + steps, top = (int)(on_list && rows_of_list() ? rows_of_list() - 1u : list.count);
                 u32 to = (u32)(c < 0 ? 0 : c > top ? top : c);
                 if (to != list.pick) { list.pick = to; list_word[0] = 0; pick_changed(); }
                 ui.asked = 0;
+                ui.fresh = 0;
                 if (ui.hold == k) ui.hold = 0;
                 continue;
             }
@@ -1562,7 +1596,7 @@ static u32 bar_now(u32* done, u32* colour) {      // 0 none, 1 store, 2 send, 3 
         return 3;
     }
     u32 held = ui.hold ? ui.now_ms - ui.press_ms[ui.hold] : 0u;
-    if (held < 250u) return 0;                    // a click shows none
+    if (held < 250u || ui.hold == (u32)HOLD_T4) return 0;      // a click shows none, and T4's is on its pill
     *colour = ui.hold == 1u ? COL_OCHRE : COL_ORANGE;
     *done = udiv(held * 256u, HOLD_MS);
     if (*done > 256u) *done = 256u;
@@ -1575,6 +1609,18 @@ static void pill(u32 t, const char* word) {
     shapes_up |= 1u << (SH_PL1 + t);
     if (word) set(t == 0u ? F_T1 : t == 1u ? F_T2 : t == 2u ? F_T3 : F_T4, word);
     else shapes_up |= 1u << (t == 1u ? SH_AR2 : SH_AR3);
+}
+// T4 held down for what takes HOLD_MS: its pill turns red from the left, the word on it stays
+static void fill_pill(void* c, u32 held) {
+    enum { X = 404, Y = 199, W = 76, H = 22, WHITE = 41 };                 // the pill's grey, its green of 63
+    static u16 px[W * H], red[WHITE + 1];
+    if (!red[WHITE]) for (u32 i = 0; i <= (u32)WHITE; ++i)
+        red[i] = (u16)(udiv((COL_ORANGE >> 11) * i, WHITE) << 11 | udiv((COL_ORANGE >> 5 & 63u) * i, WHITE) << 5 | udiv((COL_ORANGE & 31u) * i, WHITE));
+    int w = (int)udiv((held > (u32)HOLD_MS ? (u32)HOLD_MS : held) * W, HOLD_MS);
+    if (w <= 0 || !op1f_paint_copy(c, X, Y, w, H, px, W)) return;
+    for (int y = 0; y < H; ++y)
+        for (int x = 0; x < w; ++x) { u32 g = px[y * W + x] >> 5 & 63u; px[y * W + x] = red[g > (u32)WHITE ? (u32)WHITE : g]; }
+    op1f_paint_block(c, X, Y, w, H, px, W, -1);
 }
 static void put_part(void* part, int x, int y, int wide) {   // a part of the page's moved, one of a pixel stretched
     static int m[9] = {1024, 0, 0, 0, 1024, 0, 0, 0, 1024};
@@ -1590,7 +1636,7 @@ static void dress(void* c, u32 slot, u32 how, u32 shift) {
     Sound& s = kit[slot][sel];
     for (u32 f = 0; f < (u32)F_COUNT; ++f) ui.want[f][0] = 0;
     shapes_up = 0;
-    const u32 naming = ui.mode == MODE_NAME, view = naming ? (ui.naming ? (u32)MODE_LIST : (u32)MODE_ADVANCED) : ui.mode;
+    const u32 naming = ui.mode == MODE_NAME, view = naming ? (u32)MODE_LIST : ui.mode;
     char t[28];
     // top right, blue: what a key just did, or the morph's number while its knob turns hundredths (the rail shows it otherwise)
     if (how & (u32)OP1F_SHOWN_OFF) copy(t, "switched off", 28);
@@ -1616,14 +1662,14 @@ static void dress(void* c, u32 slot, u32 how, u32 shift) {
             say(t, PLAY_P[shift][k], vals[PLAY_P[shift][k]], (ui.hundredths >> (k + 1u)) & 1u);
             set(VF[k], t);
         }
-        copy(t, s.name, 13);                      // the picture stands beside it
+        put_key(t, sel);
         set(F_ANM, t);
         pill(0, "edit");
     } else if (view == MODE_ADVANCED) {
         const PageDef& pd = PAGE[ui.page];
         set(F_APG, pd.name);
         static const u32 NF[3] = {F_A1N, F_A2N, F_A3N}, VF[3] = {F_A1V, F_A2V, F_A3V};
-        copy(t, naming ? ui.name : s.name, ui.page == (u32)PAGE_PO32 ? 11 : 28);    // beside the pads there is room for ten letters
+        put_key(t, sel);
         set(F_ANM, t);
         u32 what = 0;
         if (ui.page == (u32)PAGE_PO32) {
@@ -1636,7 +1682,7 @@ static void dress(void* c, u32 slot, u32 how, u32 shift) {
             copy(t, "pad ", 28); u32 to = put_num(t, 4, (int)(ui.half >> 1) + 1); t[to] = ' '; t[to + 1u] = ui.half & 1u ? 'b' : 'a'; t[to + 2u] = 0;
             set(F_G2N, t);
             const Layer& y = grid_layout().pad[ui.half >> 1][ui.half & 1u];
-            copy(t, y.used ? y.name : "empty", 16);
+            copy(t, !y.used ? "empty" : from_key(y) ? y.name : "filled", 16);
             set(F_G2A, t);
             set(F_G3N, "send");
             copy(t, "level ", 28); put_num(t, 6, (int)send_level);
@@ -1654,24 +1700,24 @@ static void dress(void* c, u32 slot, u32 how, u32 shift) {
                 set(VF[k], t);
             }
         }
-        if (!what && !naming) {
+        if (!what) {
             pill(0, "exit");
             pill(1, 0);
             say_page(t);
             pill(2, 0);
-            pill(3, ui.page != (u32)PAGE_PO32 ? "name" : shift ? "clear" : "store");
+            if (ui.page == (u32)PAGE_PO32) pill(3, shift || ui.hold == (u32)HOLD_T4 ? "clear" : "store");
         }
     } else {                                      // the list, in the look of the unit's list of tapes
         shapes_up |= 1u << SH_LHB;
         set(F_LH, "dumps");
-        if (is_new() || !is_wave(list.pick)) { set(F_L1N, is_new() ? "store" : "load"); set(F_L1V, "click"); }
-        set(F_L2N, "onto");
-        set(F_L2V, ui.onto ? "the pads" : "the keys");
+        const u32 keeps = is_new() && layers_of(GRID);     // + new: what is on the pads, to be kept
+        if (keeps || (!is_new() && !is_wave(list.pick))) { set(F_L1N, keeps ? "store" : "load"); set(F_L1V, keeps ? "layout" : "click"); }
+        if (!is_new()) { set(F_L2N, "onto"); set(F_L2V, ui.onto ? "the pads" : "the keys"); }
         set(F_L3N, "receive");
         if (listening && live.got) { copy(t, "heard ", 28); put_num(t, 6, (int)bits_of(live.got)); }
         else copy(t, listening ? "waiting" : "click", 28);
         set(F_L3V, t);
-        u32 rows = list.count + 1u, first = 0;
+        u32 rows = rows_of_list(), first = 0;
         if (rows > (u32)ROWS && list.pick > 3u) first = list.pick - 3u > rows - ROWS ? rows - ROWS : list.pick - 3u;
         for (u32 i = 0; i < (u32)ROWS && first + i < rows && list.read == (u32)READ_DONE; ++i) {
             u32 n = first + i;
@@ -1736,8 +1782,11 @@ static void dress(void* c, u32 slot, u32 how, u32 shift) {
     ui.shape_on = shapes_up;
     if (view != (u32)MODE_LIST) paint_morph(c, s);
     if (view == MODE_PLAY) paint_play(c, slot, s);
-    else if (view == (u32)MODE_LIST) paint_pads(c, 32, list_layers(), 0);
-    else if (ui.page == (u32)PAGE_PO32) paint_pads(c, PAD_X, layers_of(GRID), 1);
+    else if (view == (u32)MODE_LIST) paint_pads(c, 32, is_new() && !listening ? layers_of(GRID) : list_layers(), 0);
+    else if (ui.page == (u32)PAGE_PO32) {
+        paint_pads(c, PAD_X, layers_of(GRID), 1);
+        if (ui.hold == (u32)HOLD_T4) fill_pill(c, ui.now_ms - ui.press_ms[HOLD_T4]);
+    }
     else paint_art(c, ui.page, vals, s.pan[ui.side]);
 }
 
