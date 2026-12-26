@@ -24,23 +24,33 @@ op1f_card_32oz_level:
 .global op1f_card_32oz
 .type op1f_card_32oz, STT_OBJECT
 op1f_card_32oz:
-    .long 0x44524143, 64, 10, 1
+    .long 0x44524143, 64, 10, 2
     .ascii "32oz"
     .fill 12, 1, 0
     .long oz32_page_frame
     .long op1f_art_32oz
     .long 0
     .long oz32_input
-    .long 0
-    .long 0
+    .long op1f_card_32oz_folders
+    .long 1
     .long op1f_card_32oz_asks
-    .long 2
+    .long 3
 .size op1f_card_32oz, .-op1f_card_32oz
+.global op1f_card_32oz_folders
+.type op1f_card_32oz_folders, STT_OBJECT
+op1f_card_32oz_folders:
+    .ascii "32oz"
+    .fill 12, 1, 0
+    .ascii "32oz"
+    .fill 12, 1, 0
+    .long 1
+.size op1f_card_32oz_folders, .-op1f_card_32oz_folders
 .global op1f_card_32oz_asks
 .type op1f_card_32oz_asks, STT_OBJECT
 op1f_card_32oz_asks:
     .long 8, 284, op1f_card_32oz_ask_0
     .long 6, 324, op1f_card_32oz_ask_1
+    .long 3, 44, op1f_card_32oz_ask_2
 .size op1f_card_32oz_asks, .-op1f_card_32oz_asks
 .global op1f_card_32oz_ask_0
 .type op1f_card_32oz_ask_0, STT_OBJECT
@@ -48,7 +58,7 @@ op1f_card_32oz_ask_0:
     .long 284
     .ascii "32oz"
     .fill 12, 1, 0
-    .long 0
+    .long 1
     .long oz32_shown
     .long 40000
     .long 512
@@ -71,107 +81,107 @@ op1f_card_32oz_ask_0_sounds:
     .ascii "deep"
     .fill 20, 1, 0
     .long op1f_card_32oz_ask_0_sound_0
-    .long 369
+    .long 367
     .ascii "dust"
     .fill 20, 1, 0
     .long op1f_card_32oz_ask_0_sound_1
-    .long 372
+    .long 370
     .ascii "metal"
     .fill 19, 1, 0
     .long op1f_card_32oz_ask_0_sound_2
-    .long 373
+    .long 371
     .ascii "tight"
     .fill 19, 1, 0
     .long op1f_card_32oz_ask_0_sound_3
-    .long 374
+    .long 372
     .ascii "boom"
     .fill 20, 1, 0
     .long op1f_card_32oz_ask_0_sound_4
-    .long 373
+    .long 371
     .ascii "glass"
     .fill 19, 1, 0
     .long op1f_card_32oz_ask_0_sound_5
-    .long 374
+    .long 372
     .ascii "noise"
     .fill 19, 1, 0
     .long op1f_card_32oz_ask_0_sound_6
-    .long 374
+    .long 372
     .ascii "lo-fi"
     .fill 19, 1, 0
     .long op1f_card_32oz_ask_0_sound_7
-    .long 374
+    .long 372
 .size op1f_card_32oz_ask_0_sounds, .-op1f_card_32oz_ask_0_sounds
 .global op1f_card_32oz_ask_0_sound_0
 .type op1f_card_32oz_ask_0_sound_0, STT_OBJECT
 op1f_card_32oz_ask_0_sound_0:
-    .ascii "{\042op1f_engine\042: \04232oz\042, \042adsr\042: [64, 16320, 32767, 2048, 4000, 64, 6144, 23000],"
-    .ascii " \042fx_active\042: false, \042fx_params\042: [8000, 8000, 8000, 8000, 0, 0, 0, 0], \042fx_type"
-    .ascii "\042: \042delay\042, \042knobs\042: [0, 0, 0, 0, 0, 0, 0, 0], \042lfo_active\042: false, \042lfo_params\042"
-    .ascii ": [9280, 32606, 1296, 9200, 0, 0, 0, 0], \042lfo_type\042: \042value\042, \042name\042: \042deep\042, \042o"
-    .ascii "ctave\042: 0, \042synth_version\042: 3, \042type\042: \042dsynth\042}\012"
+    .ascii "{\042op1f_engine\042: \04232oz\042, \042adsr\042: [64, 16320, 32767, 64, 4000, 64, 6144, 23000], \042"
+    .ascii "fx_active\042: false, \042fx_params\042: [8000, 8000, 8000, 8000, 0, 0, 0, 0], \042fx_type\042:"
+    .ascii " \042delay\042, \042knobs\042: [0, 0, 0, 0, 0, 0, 0, 0], \042lfo_active\042: false, \042lfo_params\042: "
+    .ascii "[9280, 32606, 1296, 9200, 0, 0, 0, 0], \042lfo_type\042: \042value\042, \042name\042: \042deep\042, \042oct"
+    .ascii "ave\042: 0, \042synth_version\042: 3, \042type\042: \042dsynth\042}\012"
 .size op1f_card_32oz_ask_0_sound_0, .-op1f_card_32oz_ask_0_sound_0
 .global op1f_card_32oz_ask_0_sound_1
 .type op1f_card_32oz_ask_0_sound_1, STT_OBJECT
 op1f_card_32oz_ask_0_sound_1:
-    .ascii "{\042op1f_engine\042: \04232oz\042, \042adsr\042: [64, 16320, 32767, 2048, 4000, 64, 6144, 23000],"
-    .ascii " \042fx_active\042: false, \042fx_params\042: [8000, 8000, 8000, 8000, 0, 0, 0, 0], \042fx_type"
-    .ascii "\042: \042delay\042, \042knobs\042: [4681, 0, 0, 0, 0, 0, 0, 0], \042lfo_active\042: false, \042lfo_para"
-    .ascii "ms\042: [9280, 32606, 1296, 9200, 0, 0, 0, 0], \042lfo_type\042: \042value\042, \042name\042: \042dust\042,"
-    .ascii " \042octave\042: 0, \042synth_version\042: 3, \042type\042: \042dsynth\042}\012"
+    .ascii "{\042op1f_engine\042: \04232oz\042, \042adsr\042: [64, 16320, 32767, 64, 4000, 64, 6144, 23000], \042"
+    .ascii "fx_active\042: false, \042fx_params\042: [8000, 8000, 8000, 8000, 0, 0, 0, 0], \042fx_type\042:"
+    .ascii " \042delay\042, \042knobs\042: [4681, 0, 0, 0, 0, 0, 0, 0], \042lfo_active\042: false, \042lfo_params"
+    .ascii "\042: [9280, 32606, 1296, 9200, 0, 0, 0, 0], \042lfo_type\042: \042value\042, \042name\042: \042dust\042, \042"
+    .ascii "octave\042: 0, \042synth_version\042: 3, \042type\042: \042dsynth\042}\012"
 .size op1f_card_32oz_ask_0_sound_1, .-op1f_card_32oz_ask_0_sound_1
 .global op1f_card_32oz_ask_0_sound_2
 .type op1f_card_32oz_ask_0_sound_2, STT_OBJECT
 op1f_card_32oz_ask_0_sound_2:
-    .ascii "{\042op1f_engine\042: \04232oz\042, \042adsr\042: [64, 16320, 32767, 2048, 4000, 64, 6144, 23000],"
-    .ascii " \042fx_active\042: false, \042fx_params\042: [8000, 8000, 8000, 8000, 0, 0, 0, 0], \042fx_type"
-    .ascii "\042: \042delay\042, \042knobs\042: [9362, 0, 0, 0, 0, 0, 0, 0], \042lfo_active\042: false, \042lfo_para"
-    .ascii "ms\042: [9280, 32606, 1296, 9200, 0, 0, 0, 0], \042lfo_type\042: \042value\042, \042name\042: \042metal\042"
-    .ascii ", \042octave\042: 0, \042synth_version\042: 3, \042type\042: \042dsynth\042}\012"
+    .ascii "{\042op1f_engine\042: \04232oz\042, \042adsr\042: [64, 16320, 32767, 64, 4000, 64, 6144, 23000], \042"
+    .ascii "fx_active\042: false, \042fx_params\042: [8000, 8000, 8000, 8000, 0, 0, 0, 0], \042fx_type\042:"
+    .ascii " \042delay\042, \042knobs\042: [9362, 0, 0, 0, 0, 0, 0, 0], \042lfo_active\042: false, \042lfo_params"
+    .ascii "\042: [9280, 32606, 1296, 9200, 0, 0, 0, 0], \042lfo_type\042: \042value\042, \042name\042: \042metal\042, "
+    .ascii "\042octave\042: 0, \042synth_version\042: 3, \042type\042: \042dsynth\042}\012"
 .size op1f_card_32oz_ask_0_sound_2, .-op1f_card_32oz_ask_0_sound_2
 .global op1f_card_32oz_ask_0_sound_3
 .type op1f_card_32oz_ask_0_sound_3, STT_OBJECT
 op1f_card_32oz_ask_0_sound_3:
-    .ascii "{\042op1f_engine\042: \04232oz\042, \042adsr\042: [64, 16320, 32767, 2048, 4000, 64, 6144, 23000],"
-    .ascii " \042fx_active\042: false, \042fx_params\042: [8000, 8000, 8000, 8000, 0, 0, 0, 0], \042fx_type"
-    .ascii "\042: \042delay\042, \042knobs\042: [14043, 0, 0, 0, 0, 0, 0, 0], \042lfo_active\042: false, \042lfo_par"
-    .ascii "ams\042: [9280, 32606, 1296, 9200, 0, 0, 0, 0], \042lfo_type\042: \042value\042, \042name\042: \042tight"
-    .ascii "\042, \042octave\042: 0, \042synth_version\042: 3, \042type\042: \042dsynth\042}\012"
+    .ascii "{\042op1f_engine\042: \04232oz\042, \042adsr\042: [64, 16320, 32767, 64, 4000, 64, 6144, 23000], \042"
+    .ascii "fx_active\042: false, \042fx_params\042: [8000, 8000, 8000, 8000, 0, 0, 0, 0], \042fx_type\042:"
+    .ascii " \042delay\042, \042knobs\042: [14043, 0, 0, 0, 0, 0, 0, 0], \042lfo_active\042: false, \042lfo_param"
+    .ascii "s\042: [9280, 32606, 1296, 9200, 0, 0, 0, 0], \042lfo_type\042: \042value\042, \042name\042: \042tight\042,"
+    .ascii " \042octave\042: 0, \042synth_version\042: 3, \042type\042: \042dsynth\042}\012"
 .size op1f_card_32oz_ask_0_sound_3, .-op1f_card_32oz_ask_0_sound_3
 .global op1f_card_32oz_ask_0_sound_4
 .type op1f_card_32oz_ask_0_sound_4, STT_OBJECT
 op1f_card_32oz_ask_0_sound_4:
-    .ascii "{\042op1f_engine\042: \04232oz\042, \042adsr\042: [64, 16320, 32767, 2048, 4000, 64, 6144, 23000],"
-    .ascii " \042fx_active\042: false, \042fx_params\042: [8000, 8000, 8000, 8000, 0, 0, 0, 0], \042fx_type"
-    .ascii "\042: \042delay\042, \042knobs\042: [18724, 0, 0, 0, 0, 0, 0, 0], \042lfo_active\042: false, \042lfo_par"
-    .ascii "ams\042: [9280, 32606, 1296, 9200, 0, 0, 0, 0], \042lfo_type\042: \042value\042, \042name\042: \042boom\042"
-    .ascii ", \042octave\042: 0, \042synth_version\042: 3, \042type\042: \042dsynth\042}\012"
+    .ascii "{\042op1f_engine\042: \04232oz\042, \042adsr\042: [64, 16320, 32767, 64, 4000, 64, 6144, 23000], \042"
+    .ascii "fx_active\042: false, \042fx_params\042: [8000, 8000, 8000, 8000, 0, 0, 0, 0], \042fx_type\042:"
+    .ascii " \042delay\042, \042knobs\042: [18724, 0, 0, 0, 0, 0, 0, 0], \042lfo_active\042: false, \042lfo_param"
+    .ascii "s\042: [9280, 32606, 1296, 9200, 0, 0, 0, 0], \042lfo_type\042: \042value\042, \042name\042: \042boom\042, "
+    .ascii "\042octave\042: 0, \042synth_version\042: 3, \042type\042: \042dsynth\042}\012"
 .size op1f_card_32oz_ask_0_sound_4, .-op1f_card_32oz_ask_0_sound_4
 .global op1f_card_32oz_ask_0_sound_5
 .type op1f_card_32oz_ask_0_sound_5, STT_OBJECT
 op1f_card_32oz_ask_0_sound_5:
-    .ascii "{\042op1f_engine\042: \04232oz\042, \042adsr\042: [64, 16320, 32767, 2048, 4000, 64, 6144, 23000],"
-    .ascii " \042fx_active\042: false, \042fx_params\042: [8000, 8000, 8000, 8000, 0, 0, 0, 0], \042fx_type"
-    .ascii "\042: \042delay\042, \042knobs\042: [23405, 0, 0, 0, 0, 0, 0, 0], \042lfo_active\042: false, \042lfo_par"
-    .ascii "ams\042: [9280, 32606, 1296, 9200, 0, 0, 0, 0], \042lfo_type\042: \042value\042, \042name\042: \042glass"
-    .ascii "\042, \042octave\042: 0, \042synth_version\042: 3, \042type\042: \042dsynth\042}\012"
+    .ascii "{\042op1f_engine\042: \04232oz\042, \042adsr\042: [64, 16320, 32767, 64, 4000, 64, 6144, 23000], \042"
+    .ascii "fx_active\042: false, \042fx_params\042: [8000, 8000, 8000, 8000, 0, 0, 0, 0], \042fx_type\042:"
+    .ascii " \042delay\042, \042knobs\042: [23405, 0, 0, 0, 0, 0, 0, 0], \042lfo_active\042: false, \042lfo_param"
+    .ascii "s\042: [9280, 32606, 1296, 9200, 0, 0, 0, 0], \042lfo_type\042: \042value\042, \042name\042: \042glass\042,"
+    .ascii " \042octave\042: 0, \042synth_version\042: 3, \042type\042: \042dsynth\042}\012"
 .size op1f_card_32oz_ask_0_sound_5, .-op1f_card_32oz_ask_0_sound_5
 .global op1f_card_32oz_ask_0_sound_6
 .type op1f_card_32oz_ask_0_sound_6, STT_OBJECT
 op1f_card_32oz_ask_0_sound_6:
-    .ascii "{\042op1f_engine\042: \04232oz\042, \042adsr\042: [64, 16320, 32767, 2048, 4000, 64, 6144, 23000],"
-    .ascii " \042fx_active\042: false, \042fx_params\042: [8000, 8000, 8000, 8000, 0, 0, 0, 0], \042fx_type"
-    .ascii "\042: \042delay\042, \042knobs\042: [28086, 0, 0, 0, 0, 0, 0, 0], \042lfo_active\042: false, \042lfo_par"
-    .ascii "ams\042: [9280, 32606, 1296, 9200, 0, 0, 0, 0], \042lfo_type\042: \042value\042, \042name\042: \042noise"
-    .ascii "\042, \042octave\042: 0, \042synth_version\042: 3, \042type\042: \042dsynth\042}\012"
+    .ascii "{\042op1f_engine\042: \04232oz\042, \042adsr\042: [64, 16320, 32767, 64, 4000, 64, 6144, 23000], \042"
+    .ascii "fx_active\042: false, \042fx_params\042: [8000, 8000, 8000, 8000, 0, 0, 0, 0], \042fx_type\042:"
+    .ascii " \042delay\042, \042knobs\042: [28086, 0, 0, 0, 0, 0, 0, 0], \042lfo_active\042: false, \042lfo_param"
+    .ascii "s\042: [9280, 32606, 1296, 9200, 0, 0, 0, 0], \042lfo_type\042: \042value\042, \042name\042: \042noise\042,"
+    .ascii " \042octave\042: 0, \042synth_version\042: 3, \042type\042: \042dsynth\042}\012"
 .size op1f_card_32oz_ask_0_sound_6, .-op1f_card_32oz_ask_0_sound_6
 .global op1f_card_32oz_ask_0_sound_7
 .type op1f_card_32oz_ask_0_sound_7, STT_OBJECT
 op1f_card_32oz_ask_0_sound_7:
-    .ascii "{\042op1f_engine\042: \04232oz\042, \042adsr\042: [64, 16320, 32767, 2048, 4000, 64, 6144, 23000],"
-    .ascii " \042fx_active\042: false, \042fx_params\042: [8000, 8000, 8000, 8000, 0, 0, 0, 0], \042fx_type"
-    .ascii "\042: \042delay\042, \042knobs\042: [32767, 0, 0, 0, 0, 0, 0, 0], \042lfo_active\042: false, \042lfo_par"
-    .ascii "ams\042: [9280, 32606, 1296, 9200, 0, 0, 0, 0], \042lfo_type\042: \042value\042, \042name\042: \042lo-fi"
-    .ascii "\042, \042octave\042: 0, \042synth_version\042: 3, \042type\042: \042dsynth\042}\012"
+    .ascii "{\042op1f_engine\042: \04232oz\042, \042adsr\042: [64, 16320, 32767, 64, 4000, 64, 6144, 23000], \042"
+    .ascii "fx_active\042: false, \042fx_params\042: [8000, 8000, 8000, 8000, 0, 0, 0, 0], \042fx_type\042:"
+    .ascii " \042delay\042, \042knobs\042: [32767, 0, 0, 0, 0, 0, 0, 0], \042lfo_active\042: false, \042lfo_param"
+    .ascii "s\042: [9280, 32606, 1296, 9200, 0, 0, 0, 0], \042lfo_type\042: \042value\042, \042name\042: \042lo-fi\042,"
+    .ascii " \042octave\042: 0, \042synth_version\042: 3, \042type\042: \042dsynth\042}\012"
 .size op1f_card_32oz_ask_0_sound_7, .-op1f_card_32oz_ask_0_sound_7
 .balign 4
 .global op1f_card_32oz_ask_1
@@ -183,7 +193,7 @@ op1f_card_32oz_ask_1:
     .long 0
     .long 0
     .long oz32_changed
-    .long 5
+    .long 6
     .ascii "32oz_a"
     .fill 26, 1, 0
     .long 1
@@ -199,5 +209,21 @@ op1f_card_32oz_ask_1:
     .ascii "32oz_x"
     .fill 26, 1, 0
     .long 1
-    .fill 108, 1, 0
+    .ascii "32oz_f"
+    .fill 26, 1, 0
+    .long 1
+    .fill 72, 1, 0
 .size op1f_card_32oz_ask_1, .-op1f_card_32oz_ask_1
+.global op1f_card_32oz_ask_2
+.type op1f_card_32oz_ask_2, STT_OBJECT
+op1f_card_32oz_ask_2:
+    .long 44
+    .ascii "32oz-send"
+    .fill 7, 1, 0
+    .long 0
+    .long 0
+    .long 3
+    .long 56000
+    .long 0
+    .long oz32_send
+.size op1f_card_32oz_ask_2, .-op1f_card_32oz_ask_2

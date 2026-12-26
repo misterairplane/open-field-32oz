@@ -6,6 +6,6 @@ HERE=$(cd "$(dirname "$0")" && pwd)
 OUT=${TMPDIR:-/tmp}/32oz-check
 mkdir -p "$OUT"
 cc -std=c99 -O2 -I"$LIBPO/core/include" -I"$LIBPO/core/src" -c "$LIBPO/core/src/po32_synth.c" -o "$OUT/po32_synth.o"
-true -std=c++14 -O2 -Wall -Wextra -I"$LIBPO/core/include" "$HERE/compare.cpp" "$OUT/po32_synth.o" -o "$OUT/compare"
+c++ -std=c++14 -O2 -Wall -Wextra -I"$LIBPO/core/include" "$HERE/compare.cpp" "$OUT/po32_synth.o" -o "$OUT/compare"
 shift
 "$OUT/compare" "$@"

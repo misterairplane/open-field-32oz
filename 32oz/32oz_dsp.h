@@ -21,7 +21,8 @@
 
 typedef unsigned int tu32;
 
-// The 21 values of a PO-32 patch, in libpo's order (po32_patch_params_t), each 0 to 4095 (libpo's 0.0 to 1.0).
+// The 21 values of a PO-32 patch, in libpo's order (po32_patch_params_t), each 0 to 65535 (libpo's 0.0 to 1.0, and as
+// a PO-32's transfer holds them).
 enum {
     P_OSC_WAVE, P_OSC_FREQ, P_OSC_ATK, P_OSC_DCY,
     P_MOD_MODE, P_MOD_RATE, P_MOD_AMT,
@@ -31,7 +32,7 @@ enum {
     P_LEVEL, P_OSC_VEL, P_N_VEL, P_MOD_VEL,
     P_COUNT
 };
-enum { P_MAX = 4095, P_THIRD = 1365, P_TWO_THIRDS = 2730 };
+enum { P_MAX = 65535, P_THIRD = 21845, P_TWO_THIRDS = 43690 };
 
 struct Oz32Patch { unsigned short p[P_COUNT]; };
 
@@ -76,18 +77,16 @@ static inline int mul_q24(int a, int b) { return mulhi(a, b) << 8; }      // b Q
 static inline int sat(int v, int lim) { return v > lim ? lim : v < -lim ? -lim : v; }
 static inline int iabs(int v) { return v < 0 ? -v : v; }
 
-// A 257-entry table at a parameter (0..4095), with a straight line between two entries.
+// A 257-entry table at a parameter (0..65535), with a straight line between two entries.
 static inline int lerp(const int* t, tu32 p) {
-    tu32 pos = (p * 4097u) >> 8;            // p / 4095 x 256, Q8
-    tu32 i = pos >> 8, f = pos & 255u;
+    tu32 i = p >> 8, f = p & 255u;          // p / 65536 x 256, Q8
     int a = t[i], d = t[i + 1] - a;
     return a + (d >> 8) * (int)f + (((d & 255) * (int)f) >> 8);
 }
 
-// v x p / 4095, for |v| below 2^27.
+// v x p / 65535, for |v| below 2^28.
 static inline int mulp(int v, tu32 p) {
-    int t = (v >> 4) * (int)p;
-    return (t + (t >> 12)) >> 8;
+    return mulhi(v << 2, (int)((p + (p >> 15)) << 14));
 }
 
 // 2^(l / 65536) in Q30 for l up to 1 octave above 0 (0 far below).
@@ -293,9 +292,9 @@ static inline tu32 step_of(int l) {
 
 // ---- a hit ------------------------------------------------------------------------------------------------------
 
-// A velocity's gain for a sensitivity (0..4095: 0 to 200 %), libpo's synth_velocity_gain, Q30.
+// A velocity's gain for a sensitivity (0..65535: 0 to 200 %), libpo's synth_velocity_gain, Q30.
 static inline int velocity_gain(int velocity, tu32 sens) {
-    int s = (int)((sens << 4) + (sens >> 8));               // the sensitivity, Q16 (4095 -> 65535): libpo's x
+    int s = (int)sens;                                      // the sensitivity, Q16: libpo's x
     int t = (((127 - velocity) * s) >> 6) * 1040 >> 10;   // (127 - v) / 63 x s, Q16
     int x = 65536 - t;
     if (x <= 0) return 0;
@@ -383,7 +382,7 @@ static inline void oz32_start_seeded(Oz32Voice* v, const Oz32Patch* patch, int v
     int level_l = lerp(T_LEVEL, p[P_LEVEL]);
 
     // the EQ: a bell of Q 1, -40 to +40 dB; a boost takes half its dB off the whole
-    int eq_db_q16 = (int)p[P_EQ_GAIN] * 1281 - (40 << 16);    // (x - 0.5) x 80 dB, Q16 (4095 -> +40 dB)
+    int eq_db_q16 = (int)p[P_EQ_GAIN] * 80 - (40 << 16);      // (x - 0.5) x 80 dB, Q16
     v->use_eq = iabs(eq_db_q16) > (1 << 15) ? 1u : 0u;
     v->eq.ic1 = v->eq.ic2 = 0;
     v->eq_in = 0;
@@ -397,13 +396,13 @@ static inline void oz32_start_seeded(Oz32Voice* v, const Oz32Patch* patch, int v
     }
     v->level = level_l < -30 * 65536 ? 0 : (int)exp2_q(level_l, 28);
     // a hit ends 102 dB down; with a boost after the envelopes (EQ, distortion), deeper, as libpo's keeps going
-    v->floor_l = -((17 + (v->use_eq && eq_db_q16 > 0 ? 6 : 0) + (p[P_DIST] > 41u ? 6 : 0)) << 26);
+    v->floor_l = -((17 + (v->use_eq && eq_db_q16 > 0 ? 6 : 0) + (p[P_DIST] > 655u ? 6 : 0)) << 26);
 
     // the distortion: drive 200 a^3
-    tu32 a15 = p[P_DIST] * 8u;                                // Q15
+    tu32 a15 = p[P_DIST] >> 1;                                // Q15
     tu32 a3 = (((a15 * a15) >> 15) * a15) >> 15;
     v->dist_drive = (int)(a3 * 400u);                        // 200 a^3, Q16
-    v->use_dist = p[P_DIST] > 41u ? 1u : 0u;                 // libpo bypasses at 0.01 and below
+    v->use_dist = p[P_DIST] > 655u ? 1u : 0u;                 // libpo bypasses at 0.01 and below
     v->dist_gain = lerp(T_DIST_GAIN, p[P_DIST]);
     v->dist_clip = lerp(T_DIST_CLIP, p[P_DIST]);
     v->dist_dc = lerp(T_DIST_DC, p[P_DIST]);
@@ -417,8 +416,8 @@ static inline void oz32_start_seeded(Oz32Voice* v, const Oz32Patch* patch, int v
     // the pitch modulation
     tu32 mmode = p[P_MOD_MODE], rate = p[P_MOD_RATE];
     v->mod_kind = mmode < P_THIRD ? MOD_DECAY : mmode < P_TWO_THIRDS ? MOD_SINE : MOD_NOISE;
-    int b = (int)p[P_MOD_AMT] * 2 - P_MAX;                       // -4095..4095
-    int bb = (b * iabs(b)) >> 9;                                 // b |b|, Q15 (32752 at the top)
+    int b = (int)p[P_MOD_AMT] - 32768;                           // -1..1, Q15
+    int bb = (b * iabs(b)) >> 15;                                // b |b|, Q15
     int limit = v->mod_kind == MOD_DECAY ? 8 : 4;                // 96 or 48 semitones, in octaves
     v->mscale = (bb * limit) << 1;                               // octaves, Q16
     v->mscale = mul_q30(v->mscale, vel_mod);
@@ -713,7 +712,10 @@ static inline void oz32_block(Oz32Voice* v, int* o, int n) {
             if (og) {
                 int w;
                 if (wave == 0) w = sine_q15(phase);
-                else if (wave == 1) w = iabs((int)(phase >> 15) - 65536) - 32768;
+                else if (wave == 1) {                                          // the top is 32767, never 32768: a word
+                    int t = (int)(phase >> 15) - 65536;                        // of 16 bits would flip its sign (a click)
+                    w = (t ^ (t >> 31)) - 32768;
+                }
                 else w = (int)(phase >> 16) - 32768;
                 x = mul_w16(og, w) >> 3;                                       // Q28 x Q15 >> 16 = Q27, to Q24
             }

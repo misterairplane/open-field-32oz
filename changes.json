@@ -1,6 +1,20 @@
 {
   "changes": [
     {
+      "version": 2,
+      "date": "2026-12-26",
+      "items": [
+        "Send your drums to a real PO-32: page 9 lays them out on its 16 buttons. The transfer is loud and harsh: turn down and take headphones off.",
+        "Bring in a PO-32's drums: play its transfer into the OP-1 on page 10, or put a WAV recording of it in the 32oz folder.",
+        "Copy a drum with lift and drop: hold its key and press lift, then hold another and press drop. Add shift to copy both sides.",
+        "Swap two drums: hold lift and press two keys.",
+        "Click a knob for tiny steps of 0.01, or hold shift on the edit pages for 0.1. The pitch shows its nearest note.",
+        "Rate lock: on the pitch mod page, in sine mode, click ochre. The speed then follows the pitch, so the sound keeps its character.",
+        "A new main screen where the drums play themselves, and a drawing on every edit page. Click blue to jump between A and B.",
+        "Each side has its own left/right. Factory kits ring longer. Fixed clicks in the triangle wave and wrong drums on very fast notes."
+      ]
+    },
+    {
       "version": 1,
       "date": "2026-12-11",
       "items": [

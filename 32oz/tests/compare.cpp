@@ -24,7 +24,7 @@ static const int SR = 44100;
 
 static void to_float(const Oz32Patch& t, po32_patch_params_t* f) {
     float* d = &f->OscWave;
-    for (int i = 0; i < P_COUNT; ++i) d[i] = t.p[i] / 4095.0f;
+    for (int i = 0; i < P_COUNT; ++i) d[i] = t.p[i] / 65535.0f;
 }
 
 struct Result { double snr, env; };
@@ -96,7 +96,7 @@ static Result compare(const Oz32Patch& patch, int velocity, const char* name, FI
 static Oz32Patch make(std::initializer_list<double> vals) {
     Oz32Patch t;
     int i = 0;
-    for (double x : vals) t.p[i++] = (unsigned short)std::lround(x * 4095.0);
+    for (double x : vals) t.p[i++] = (unsigned short)std::lround(x * 65535.0);
     while (i < P_COUNT) t.p[i++] = 0;
     return t;
 }
@@ -106,7 +106,7 @@ int main(int argc, char** argv) {
         Oz32Patch t = {};
         const char* c = argv[2];
         for (int i = 0; i < P_COUNT; ++i) {
-            t.p[i] = (unsigned short)std::lround(std::strtod(c, (char**)&c) * 4095.0);
+            t.p[i] = (unsigned short)std::lround(std::strtod(c, (char**)&c) * 65535.0);
             if (*c == ',') ++c;
         }
         setenv("OZ32_DUMP", "patch", 1);
@@ -136,8 +136,8 @@ int main(int argc, char** argv) {
     srand(7);
     for (int r = 0; r < 25; ++r) {
         Oz32Patch t = {};
-        for (int i = 0; i < P_COUNT; ++i) t.p[i] = (unsigned short)(rand() % 4096);
-        t.p[P_LEVEL] = (unsigned short)(2800 + rand() % 900);
+        for (int i = 0; i < P_COUNT; ++i) t.p[i] = (unsigned short)((rand() % 4096) * 65535 / 4095);
+        t.p[P_LEVEL] = (unsigned short)((2800 + rand() % 900) * 65535 / 4095);
         static char names[25][16];
         std::snprintf(names[r], sizeof names[r], "random %d", r);
         set.push_back({names[r], t});

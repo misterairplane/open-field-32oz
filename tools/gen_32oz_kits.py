@@ -5,7 +5,7 @@ its own yet) and the eight sounds of the unit's list that pick them (32oz/kit-*.
     python3 -I tools/gen_32oz_kits.py
 
 A kit is 24 drum sounds, one a key from the keyboard's lowest F up. Each sound has an A and a B side of the PO-32
-voice's 21 values (libpo's 0.0 to 1.0, kept as 0 to 255 here and opened to 0 to 4095 on the unit) and a morph between
+voice's 21 values (libpo's 0.0 to 1.0, kept as whole steps of 0 to 100 here, as the page counts them) and a morph between
 them. The sounds are made from a few kinds of drum, each with its A and its B, and every kit bends them its own way.
 Standard library only.
 """
@@ -143,7 +143,7 @@ def clamp01(v):
 
 
 def to_bytes(s):
-    return [round(clamp01(s[k]) * 255) for k in KEYS]
+    return [round(clamp01(s[k]) * 100) for k in KEYS]
 
 
 def make_kit(character):
@@ -162,7 +162,7 @@ def make_kit(character):
 def main():
     kits = [(n, make_kit(c)) for n, c in KITS]
     lines = ["// Made by tools/gen_32oz_kits.py: never edit by hand. 32oz's eight factory kits: 24 sounds each, A and B,",
-             "// the PO-32 voice's 21 values in libpo's order, 0 to 255 (the unit opens them to 0 to 4095); each sound's",
+             "// the PO-32 voice's 21 values in libpo's order, 0 to 100; each sound's",
              "// choke group.",
              "#pragma once",
              "enum { OZ32_KITS = %d, OZ32_SOUNDS = 24 };" % len(kits),
@@ -178,11 +178,11 @@ def main():
     lines.append("};")
     with open(OUT_H, "w", encoding="utf-8", newline="\n") as f:
         f.write("\n".join(lines) + "\n")
-    # The unit's sounds: a poly synth sound whose one value picks the kit; the envelope open, a release that lets a
-    # long hit ring, no glide.
+    # The unit's sounds: a poly synth sound whose one value picks the kit; the envelope open, its release as
+    # long as the unit's goes (64: the scale runs backwards), no glide.
     for i, (name, _) in enumerate(kits):
         knob = round(i * 32767 / (len(kits) - 1))
-        preset = {"op1f_engine": "32oz", "adsr": [64, 16320, 32767, 2048, 4000, 64, 6144, 23000],
+        preset = {"op1f_engine": "32oz", "adsr": [64, 16320, 32767, 64, 4000, 64, 6144, 23000],
                   "fx_active": False, "fx_params": [8000, 8000, 8000, 8000, 0, 0, 0, 0], "fx_type": "delay",
                   "knobs": [knob, 0, 0, 0, 0, 0, 0, 0], "lfo_active": False,
                   "lfo_params": [9280, 32606, 1296, 9200, 0, 0, 0, 0], "lfo_type": "value", "name": name,
