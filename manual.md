@@ -42,7 +42,7 @@ Click `blue` to jump straight to A or straight to B. The brighter letter is the 
 
 ## The main screen
 
-The picture shows the drums playing themselves. The knobs change the drum you played last:
+The knobs change the drum you played last:
 
 - `blue`: slide between A and B
 - `ochre`: pitch, how high or low it is

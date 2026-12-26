@@ -1463,8 +1463,9 @@ static void paint_play(void* c, u32 slot, const Sound& s) {
     u32 sel = ui.sel[slot] < (u32)SOUNDS ? ui.sel[slot] : 0u;
     // a hit: its thing jumps, for a tenth of a second at least, and stays while the sound is heard; hit again while it is
     // there, it goes back for two frames first. Once back it waits for the next hit: a low sound's level swings as it rings.
-    static struct { u32 seen[SOUNDS], slot, lit, wave, out, beat, still, quiet, any, phase; unsigned char held[SOUNDS], back[SOUNDS], apart[SOUNDS], low[SOUNDS]; } r;
+    static struct { u32 seen[SOUNDS], slot, lit, wave, out, beat, still, quiet, any, phase, pose, chance; unsigned char held[SOUNDS], back[SOUNDS], apart[SOUNDS], low[SOUNDS]; } r;
     u32 lit = 0, keys = 0, hits = 0;                // the things up, the box's keys lit
+    r.chance = r.chance * 1664525u + 1013904223u;   // goes on every frame, so when a hit comes decides
     for (u32 n = 0; n < (u32)SOUNDS; ++n) {
         u32 serial = newest[slot][n];
         if (serial != r.seen[n]) {
@@ -1474,7 +1475,10 @@ static void paint_play(void* c, u32 slot, const Sound& s) {
                 r.back[n] = (r.lit >> n) & 1u ? 2 : 0;
                 r.held[n] = 8;
                 r.low[n] = 1;
-                if ((ROOM_LOW >> n) & 1u) r.out = r.out ? WAVE_LONG + 2 : WAVE_LONG;      // struck again while they stand: gone for two frames first
+                if ((ROOM_LOW >> n) & 1u) {
+                    r.out = r.out ? WAVE_LONG + 2 : WAVE_LONG;      // struck again while they stand: gone for two frames first
+                    r.pose = next_pose(r.pose, r.chance);
+                }
                 // another sound that has the same thing up lets it go back too
                 for (u32 m = 0; m < (u32)SOUNDS; ++m) if (m != n && ((r.lit >> m) & 1u) && ROOM_HIT[m].up < R_PARTS && ROOM_HIT[m].up == ROOM_HIT[n].up) { r.apart[m] = m < n ? 1 : 2; r.back[n] = 2; }
             }
@@ -1490,7 +1494,7 @@ static void paint_play(void* c, u32 slot, const Sound& s) {
     u32 beat = r.beat + (hits ? 1u : 0u);
     r.quiet = hits || keys ? 0u : r.quiet < 40u ? r.quiet + 1u : 40u;
     u32 still = r.quiet >= 40u || !beat;
-    if (!r.any || lit != r.lit || lines != r.wave || beat != r.beat || still != r.still) draw_room(lit, lines, beat, still);
+    if (!r.any || lit != r.lit || lines != r.wave || beat != r.beat || still != r.still) draw_room(lit, lines, beat, still, r.pose);
     r.any = 1; r.slot = slot; r.lit = lit; r.wave = lines; r.beat = beat; r.still = still;
     op1f_paint_block(c, 0, 0, ROOM_W, ROOM_H, room[0], ROOM_W, 0);
     // the box's four knobs stand as the page's do

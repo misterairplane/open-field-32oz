@@ -15,7 +15,7 @@
 
 Pick **32oz** in the engine list (`shift` + `T1` on a synth track), or pick one of the eight kits in the sound browser's **32oz** folder. The lowest F is the kick, and the rest of the drums go up from there.
 
-On the main screen the drums play themselves: the stick hits the snare, hands clap, and a kick shakes the groovebox. The knobs change the drum you played last.
+On the main screen, the knobs change the drum you played last.
 
 | Knob | Turn | With `shift` |
 | --- | --- | --- |
@@ -28,7 +28,7 @@ Click blue to jump straight to A or B.
 
 ## Change a drum
 
-`T1` opens the edit pages. Each one draws what it changes, in the colours of the knobs.
+`T1` opens the edit pages.
 
 ![The tone page, moving in tiny steps](pictures/fine-steps.png)
 

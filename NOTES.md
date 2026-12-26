@@ -18,12 +18,6 @@ Up to six voices. A sound played again chokes its last hit, and so does any othe
 
 ## The play page
 
-The page is a room where the gear plays itself, drawn like a pocket game's LCD: each thing has a few fixed places, and jumps from one to another when its sound is hit.
-
-- The kicks, the sub and the bass send three red lines out of each side of the groovebox, once a hit. Its 24 keys are the 24 sounds, the one being edited in blue; its four knobs stand as the page's knobs do; its screen shows the wave, noise and decay of the sound being edited.
-- With a clap, two hands pop up over the hats, then they're gone.
-- Around it: a stick on the snare, a pair of hats that plays the ride and the crash too, a cowbell, a tambourine, two small drums for congas and toms, claves, a spring and sparks for the rest. The lamp swings on the beat.
-
 | Knob | Does | With shift |
 | --- | --- | --- |
 | **morph** (blue) | From A to B. In the first third it picks A for editing, in the last third B | choke group: off, 1 to 4 |
@@ -91,7 +85,7 @@ Page 10 holds the kept layouts and the dumps, numbered `01` and up as they come,
 
 ## Kits
 
-The unit's sound list gets eight 32oz sounds, one per kit: deep, dust, metal, tight, boom, glass, noise, lo-fi. The kits' own envelope is open, its release as long as the unit's goes. The kits of version 1 had a short one; version 2 brings them up to date at its first start, and leaves any you saved over, changed or added as they are. A slot already on a 32oz kit keeps the release it has until a kit is picked again. A slot holds its own edited kit and keeps it (open-field's keeps, under `32oz_*`), saved half a second after an edit. A kit kept before pan existed reads with every sound in the middle. A kit kept before choke groups existed reads with no choke, and keeps its old key order: pick a factory kit from the sound browser to get the new layout.
+The unit's sound list gets eight 32oz sounds, one per kit: deep, dust, metal, tight, boom, glass, noise, lo-fi. A slot holds its own edited kit and keeps it (open-field's keeps, under `32oz_*`), saved half a second after an edit. A kit kept before pan existed reads with every sound in the middle. A kit kept before choke groups existed reads with no choke, and keeps its old key order: pick a factory kit from the sound browser to get the new layout.
 
 ## What was tested
 
@@ -125,11 +119,10 @@ Version 2's dumps, list and kits, in the emulator on the same base unless it say
 - A dump recorded from the line input to the tape and played back with 32oz listening: all 32 sounds, the same values again.
 - A whole dump played into the line input, with and without a master effect: all 32 sounds, the same values as from its file. **Not yet tried with a real PO-32 or on the unit's own jack.** Listening costs about 7,600 cycles a block.
 - The list: load onto the keys and the pads, a new layout, naming, delete; layouts kept by an earlier build. Naming a sound. The new pictures and pills, looked at on screen.
-- A kit loaded from the sound list has the longest release: a kick let go at once rings on through eight fast hats, where the shortest release cut it. A voice stays taken until its release is over, so a hit past the sixth takes the oldest one, silent or not.
 - Kits of an earlier version on the disk: all eight brought up to date at the first start, the same as a clean install's; two changed ones and an added one left alone, a deleted one written again; nothing done at the second start.
 - The knobs' records: libpo's decoder and builder agree on them, and a send recorded in the emulator reads back with them.
 - The ratio lock (`32oz/tests/ratio.sh`): within 0.54 cents of the voice's own formulas with both rates at 10 or more; its switch kept over a restart; a locked patch sent and decoded with its ratio.
-- Cost, the boom kit played fast (40 hits, ten a second) with the long release: 52,405 cycles at most, 23,905 on average; with the shortest release the most was 52,316.
+- Cost, the boom kit played fast (40 hits, ten a second): 52,405 cycles at most, 23,905 on average.
 
 ## Building
 

@@ -46,13 +46,13 @@ Click a knob and it moves in steps of 0.01, with the last two digits in brackets
 
 ### Rate lock
 
-For bells, metal and other FM-style sounds. In sine mode on the pitch mod page, click ochre. The speed then follows the pitch, so the sound keeps its character when you play it higher or lower. It stays on until you click it again.
+For pitched bells, metal and other FM-style sounds. In sine mode on the pitch mod page, click the ochre encoder. The mod speed then follows the pitch, so the sound keeps its character when you play it higher or lower. It stays on until you click it again.
 
 ![Rate lock on](pictures/rate-lock.png)
 
 ### A new look
 
-The main screen is a room where the drums play themselves, in the colours of the OP-1's own screens. Every edit page draws what it changes.
+The main screen has a new design.
 
 ![A kick and a clap](pictures/play.png)
 
@@ -61,9 +61,8 @@ The main screen is a room where the drums play themselves, in the colours of the
 ### Also new
 
 - Click blue on any page to jump between A and B.
-- Every drum's A and B have their own left/right setting.
+- A drum's A and B can each be panned left or right on their own.
 - Naming a drum works like the rest of the OP-1.
-- The factory kits ring longer, and their values are whole numbers now. Kits you changed are left alone.
 - Fixed: clicks in the triangle wave, most heard on low, long drums.
 - Fixed: very fast notes could play the drum next to theirs, and the first hits after a start could play an octave low.
 

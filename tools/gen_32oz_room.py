@@ -112,8 +112,8 @@ SN, HT = 108, 372            # the snare's and the hats' middle: room between th
 # ---- the furniture
 seg("ROOM", "TEAL", L([(4, FLOOR + 1.5), (476, FLOOR + 1.5)]))
 seg("TABLE", "OCHRE", L([(78, TABLE), (402, TABLE)]), L([(90, TABLE), (86, FLOOR)]), L([(390, TABLE), (394, FLOOR)]))
-# ---- the lamp
-lamp = [L([(240, 0), (240, 19)], FINE), L([(234, 19), (246, 19), (261, 35), (219, 35), (234, 19)]), L(oval(240, 35, 7, 6, 0, 180))]
+# ---- the lamp: a solid shade, its bulb a line
+lamp = [L([(240, 0), (240, 19)], FINE), F([(234, 18), (246, 18), (263, 36), (217, 36)]), L(oval(240, 35, 7, 6, 0, 180))]
 for i, a in enumerate((20, 0, -20)):
     seg("LAMP_%d" % i, "OCHRE", *turned(lamp, 240, 0, a))
 # ---- the groovebox: its keys are the 24 sounds, its knobs the page's four
@@ -122,11 +122,54 @@ seg("BOX", "GREY", L(box(162, 61, 318, TABLE - 3, 5)), L(box(170, 68, 224, 89, 2
 seg("WAVE", "ORANGE", *rays(168, 85, 16, 25, (145, 180, 215), 2))
 seg("WAVE_R", "ORANGE", *rays(312, 85, 16, 25, (-35, 0, 35), 2))
 seg("TUBE_HIT", "ORANGE", L(box(170, 68, 224, 89, 2.5), 2.2))
-# ---- on it: the bell and its stick, the clapper
-bell = [L([(181, 44), (191, 44), (195, 59), (177, 59), (181, 44)]), L([(178, 55), (194, 55)], FINE)]
-seg("BELL", "GREY", *bell)
-seg("BELL_UP", "GREY", *turned([L([(170, 46), (150, 46)]), F(oval(171, 46, 3))], 150, 46, -40, 4, 4))
-seg("BELL_HIT", "ORANGE", *turned([L([(172, 46), (152, 46)], 2.2), F(oval(173, 46, 3))], 150, 46, 6, 0, 2), *rays(186, 47, 10, 15, (-120, -90, -60), 1.8))
+# ---- on it: the cowbell, stood on its head it is a glass, the drink in it blue. A hit's stick bumps it and red drops fly; a
+# low sound makes it hop, one blue drop out of the side it leans to, or straight up
+def drop(x, y, deg, r=1.8):
+    """A drop flying off to `deg`, its tail behind it."""
+    a = math.radians(deg)
+    return F(oval(x, y, r, r, deg - 125, deg + 125, 18) + [(x - 3 * r * math.cos(a), y - 3 * r * math.sin(a))])
+
+
+def glass(deg=0, up=0, px=186):
+    """Its outline, leant by `deg` on its foot at `px`, `up` over the box."""
+    return [(x, y - up) for x, y in turn([(177, 43), (181, 59), (191, 59), (195, 43)], px, 59, deg)]
+
+
+def drink(g, slope=0, waves=0, high=0):
+    """What is in it: solid, its top `slope`d and in `waves` waves of `high`."""
+    top, foot, foot2, top2 = g
+    cx, cy = (top[0] + foot[0] + foot2[0] + top2[0]) / 4, (top[1] + top2[1]) * .28 + (foot[1] + foot2[1]) * .22
+    ends = []
+    for (ax, ay), (bx, by) in ((top, foot), (top2, foot2)):
+        t = (cy + slope * (ax - cx) - ay) / ((by - ay) - slope * (bx - ax))
+        ends.append((ax + (bx - ax) * t, ay + (by - ay) * t))
+    (x0, y0), (x1, y1) = ends
+    n = 40 if waves else 1
+    return F([(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n - high * math.sin(2 * math.pi * waves * i / n)) for i in range(n + 1)] + [foot2, foot])
+
+
+def outline(g):
+    return L(g + g[:1])
+
+
+seg("DRINK", "BLUE", drink(glass()))
+seg("BELL", "GREY", outline(glass()))
+bumped = glass(9, 0, 191)
+seg("BUMP_DRINK", "BLUE", drink(bumped, .1, 2, 1.7))
+seg("BELL_BUMP", "GREY", outline(bumped))
+seg("BELL_HIT", "ORANGE", *turned([L([(173, 48), (153, 48)], 2.2), F(oval(174, 48, 3))], 174, 48, 8), drop(186, 33, -110), drop(194, 30, -80), drop(201.5, 35, -45))
+# left, straight up, right
+HOPS = [(-9, 4, -1), (0, 6, 0), (9, 4, 1)]
+for i, (deg, up, side) in enumerate(HOPS):
+    g = glass(deg, up)
+    if side:
+        tip = g[3] if side > 0 else g[0]
+        ops = drink(g, -.16 * side, 1.5, .9 * side), drop(tip[0] + 5.5 * side, tip[1] - 7, -90 + 40 * side, 2)
+    else:
+        ops = drink(g, 0, 1.5, -1.3), drop(186, g[0][1] - 7, -90, 2)
+    seg("HOP_DRINK_%d" % i, "BLUE", *ops)
+for i, (deg, up, side) in enumerate(HOPS):
+    seg("HOP_%d" % i, "GREY", outline(glass(deg, up)))
 # ---- two hands over the hats, there for a clap alone: three fingers and a thumb each, one line, open at the wrist; the
 # front one hides what it covers of the other. Measured in half a finger's width, `u`.
 def hand(x, y, deg, u, pen, front):
@@ -146,32 +189,31 @@ seg("CLAP", "GREY", *hand(CLAP_X + 2.15 * CLAP_U, CLAP_Y - 1.5 * CLAP_U, -40, CL
 seg("CLAP_LINES", "ORANGE", *rays(CLAP_X, CLAP_Y, 7.4 * CLAP_U + 3, 9.2 * CLAP_U + 3, (-172, -158, -144, -92, -78, -64), 1.8))
 
 
-# ---- the snare and its stick
+# ---- the snare; its stick is there for a hit alone
 seg("SNARE", "GREY", *drum(SN, 91, 109, 22, 8))
 stick = lambda x, d: [L([(x, 88), (x - d * 26, 88)], 2.4), F(oval(x, 88, 2.8, 2.2))]
-seg("LEFT_UP", "GREY", *turned(stick(SN - 6, 1), SN - 32, 88, -42, 2, -6))
 seg("LEFT_HIT", "ORANGE", *turned(stick(SN - 6, 1), SN - 6, 88, 14, 0, -2), *rays(SN - 6, 86, 7, 12, (-110, -80, -50), 1.8))
 # the rim: the stick's side on the drum's edge, its tip over the head, the lines above where they meet
 RIM_X, RIM_Y, RIM_A = SN - 21, 89.2, -17
 seg("RIM", "ORANGE", *turned([L([(RIM_X - 13, RIM_Y), (RIM_X + 13, RIM_Y)], 2.4), F(oval(RIM_X + 13, RIM_Y, 2.8, 2.2))], RIM_X, RIM_Y, RIM_A), *rays(RIM_X, RIM_Y, 6, 12, (-125, -95, -65), 1.8))
 # ---- the hats, which play the cymbals too: seen from the side, flat, a gap between the two
-def cymbal(y, up, bell, struck=1):
-    """Its rim at y, bowed up (1) or down (-1)."""
+def cymbal(y, up, bell=3.4):
+    """Its rim at y, bowed up (1) or down (-1). One shape for both, at rest and struck."""
     n, pts = 60, []
     for i in range(n + 1):
         t = -25 + 50 * i / n
-        pts.append((HT + t, y - up * (1.4 + (2.2 if struck else .7) * (1 - (t / 25) ** 2) + (bell * math.sqrt(1 - (t / 7) ** 2) if abs(t) < 7 else 0))))
-    return F([(HT - 25, y)] + pts + [(HT + 25, y)]) if struck else L(pts)
+        pts.append((HT + t, y - up * (1.4 + 2.2 * (1 - (t / 25) ** 2) + (bell * math.sqrt(1 - (t / 7) ** 2) if abs(t) < 7 else 0))))
+    return F([(HT - 25, y)] + pts + [(HT + 25, y)])
 
 
-seg("HAT_STAND", "GREY", cymbal(91, -1, 2.4, 0), L([(HT, 98.5), (HT, TABLE - 1)]), L([(HT - 8, TABLE - 2), (HT + 8, TABLE - 2)]))
-seg("HAT_SHUT", "GREY", cymbal(88, 1, 3.4, 0))
-seg("HAT_HIT", "ORANGE", cymbal(89, 1, 3.4))
+seg("HAT_STAND", "GREY", cymbal(91.5, -1), L([(HT, 98), (HT, TABLE - 1)]), L([(HT - 8, TABLE - 2), (HT + 8, TABLE - 2)]))
+seg("HAT_SHUT", "GREY", cymbal(88, 1))
+seg("HAT_HIT", "ORANGE", cymbal(89.5, 1))
 seg("HAT_HIT_LINES", "ORANGE", *rays(HT, 84, 9, 14, (-125, -55), 1.8))
-seg("HAT_OPEN", "ORANGE", *turned([cymbal(83.5, 1, 3.4)], HT, 83.5, -11))     # open on one side
-seg("HAT_RIDE", "ORANGE", cymbal(86, 1, 3.4))
+seg("HAT_OPEN", "ORANGE", *turned([cymbal(83.5, 1)], HT, 83.5, -11))     # open on one side
+seg("HAT_RIDE", "ORANGE", cymbal(86, 1))
 seg("HAT_RIDE_LINES", "ORANGE", *rays(HT, 82, 13, 19, (-130, -90, -50), 1.8))
-seg("HAT_CRASH", "ORANGE", cymbal(77, 1, 3.4))
+seg("HAT_CRASH", "ORANGE", cymbal(77, 1))
 seg("HAT_CRASH_LINES", "ORANGE", *rays(HT, 74, 15, 23, (-150, -120, -90, -60, -30), 2))
 # ---- under the table: tambourine, two congas, claves, a plug, a spring, a star
 tamb = [L(oval(134, 131, 10))] + [F(oval(134 + 10 * math.cos(math.radians(a)), 131 + 10 * math.sin(math.radians(a)), 2.7)) for a in range(18, 378, 72)]
@@ -181,7 +223,7 @@ for i, x in enumerate((172, 198)):
     seg("CONGA_%d" % (i + 1), "GREY", L([(x - 9, 123), (x - 10, 132), (x - 6, FLOOR - 1), (x + 6, FLOOR - 1), (x + 10, 132), (x + 9, 123), (x - 9, 123)]), L([(x - 9.5, 127), (x + 9.5, 127)], FINE))
     seg("CONGA_%d_HIT" % (i + 1), "ORANGE", *rays(x, 126, 7, 11, (-135, -90, -45), 1.8), F(oval(x, 135, 4)))
 clave = lambda x, y, a: turned([L([(x - 11, y), (x + 11, y)], 4)], x, y, a)
-seg("CLAVE", "GREY", *[L(box(x - 12, y - 2, x + 12, y + 2, 2), FINE) for x, y in ((230, 142), (232, 134.5))])
+seg("CLAVE", "GREY", *clave(230, 142, 0), *clave(232, 135, 0))
 seg("CLAVE_HIT", "ORANGE", *clave(231, 131, 28), *clave(231, 131, -28))
 seg("PLUG", "GREY", L([(262, TABLE + 1), (262, 122), (258, 127), (258, 130)], FINE), L(box(254, 130, 262, 139, 1.5), FINE), L([(258, 139), (258, 144)]))
 seg("PLUG_HIT", "ORANGE", F([(274, 118), (266, 131), (271, 131), (267, 143), (279, 127), (273, 127), (279, 118)]))

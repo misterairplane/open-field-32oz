@@ -9,9 +9,9 @@
         "Copy a drum with lift and drop: hold its key and press lift, then hold another and press drop. Add shift to copy both sides.",
         "Swap two drums: hold lift and press two keys.",
         "Click a knob for tiny steps of 0.01, or hold shift on the edit pages for 0.1. The pitch shows its nearest note.",
-        "Rate lock: on the pitch mod page, in sine mode, click ochre. The speed then follows the pitch, so the sound keeps its character.",
-        "A new main screen where the drums play themselves, and a drawing on every edit page. Click blue to jump between A and B.",
-        "Each side has its own left/right. Factory kits ring longer. Fixed clicks in the triangle wave and wrong drums on very fast notes."
+        "Rate lock: on the pitch mod page, in sine mode, click ochre. The speed of modulation then follows the pitch, so the sound keeps its character.",
+        "A new main screen, and new designs for the edit pages.",
+        "A drum's A and B can each be panned left or right on their own. Fixed clicks in the triangle wave and wrong drums on very fast notes."
       ]
     },
     {
