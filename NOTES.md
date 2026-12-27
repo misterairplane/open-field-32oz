@@ -14,7 +14,7 @@ Sequencers (endless, pattern, finger and the others) and MIDI play the sound of 
 
 **Portamento and glide packs.** Each block leaves the same part of the way still to go: next to nothing with portamento at 0, 0.62 of it at 4800, more with more. Three blocks tell which, so the sound is right at any setting (`32oz_note.h`, `tests/note.sh`). A first version took 0.62 as fixed, and with portamento at 0 or veffglide in, about one key in five played a neighbour. While the pitch is still far off or creeping, a key just pressed decides. Tested in the emulator with random keys, fast and overlapping: 609 hits with portamento at 0 and 16000, with and without veffglide, none wrong; the endless sequencer through all 24 sounds is the same with portamento at 0, 4800 and 14000. One limit: a sequence whose first note is exactly an octave from the key you hold plays that key's own drum once.
 
-Up to six voices. A sound played again chokes its last hit, and so does any other sound of the same choke group (shift and blue on the play page: off, 1 to 4). A choked hit fades out over 5.8 ms, so it never clicks; when six are sounding, the oldest goes. At most four voices with drive or EQ on sound at once (the costliest ones): a fifth fades the oldest of them.
+Up to six voices. A sound played again chokes its last hit, and so does any other sound of the same choke group (shift and blue on the play page: off, 1 to 4). A choked hit fades out over 5.8 ms, so it never clicks; when six are sounding, the oldest goes.
 
 ## The play page
 
@@ -98,7 +98,7 @@ On misterairplane’s OP-1F:
 - Swap: two sounds, two pairs in one hold of lift, the same key twice, let go after one key, after a restart, and copy and paste beside it.
 - 72 keys struck 25 to 300 ms apart, alone and beside 30 other packs, and an octave down: every one its own drum in its own octave.
 - A factory kit; all 24 keys hit the right sound; the endless sequencer (a walk through all 24 sounds, and a sequence of four-note chords) and finger hit the sound of each note (282 hits, none wrong); with portamento at 8192 the 24 keys still hit their own sounds. The pattern sequencer could not be started from the emulator's scripts, so it is untested; the recorded output has the hits at about -4 dBFS peak, no clipping, no DC, and silence after.
-- Cost: declared 40,000 cycles a voice block. With the deep kit, then editing: 37,381 at most, 21,789 on average, 0 over. The boom kit (drive and EQ on every sound) has reached about 45,000 in a block, under the base's switch-off line (twice the declared). The four-shaped-voice limit bounds the total.
+- Cost: declared 40,000 cycles a voice block. With the deep kit, then editing: 37,381 at most, 21,789 on average, 0 over. The boom kit (drive and EQ on every sound) has reached about 45,000 in a block, under the base's switch-off line (twice the declared).
 - On a computer, against libpo 2.1.0's float voice (`32oz/tests/check.sh`): the 15 designed patches at two velocities within 0.5 dB of libpo's loudness in every 10 ms, and a sweep of every value from 0 to 100 on each of them (6,090 hits) within 1 dB in all but 41. What is left is where no two voices can agree sample for sample: the noise pitch modulation, a pitch swept past half the rate (it folds back, as libpo's does), heavy distortion of a near-silent tail, and resonances at 20 Hz, where libpo's own float is unsure; 9 of the 25 random patches are of that kind. A double-precision filter decided the 20 Hz cases: 32oz and libpo both within a few dB of it.
 - Fixed by that comparison: 32oz's filters (noise and EQ) at a low frequency with a high Q or a big boost rang on by themselves (a noise filter at 20 Hz ran to full scale; an EQ tail stalled at -33 dB and was then cut); strong distortion (above about 86) flipped a loud hit's sign; a pitch past half the rate went silent; the unit's noise was not libpo's. All four are libpo's now; it costs about a tenth more (the boom kit: 48,800 cycles at most, 26,300 on average, against 45,000 and 23,500).
 
@@ -126,6 +126,8 @@ Version 2's dumps, list and kits, in the emulator on the same base unless it say
 - The knobs' records: libpo's decoder and builder agree on them, and a send recorded in the emulator reads back with them.
 - The ratio lock (`32oz/tests/ratio.sh`): within 0.54 cents of the voice's own formulas with both rates at 10 or more; its switch kept over a restart; a locked patch sent and decoded with its ratio.
 - Cost, the boom kit played fast (40 hits, ten a second): 52,405 cycles at most, 23,905 on average.
+- The lighter voice: 14,500 cycles on average in fast rolls (22,000 before), and 41,511 at most with six voices of the dearest kind, so the limit of four voices with drive or EQ is gone. Its samples are those of the voice before it, bit for bit, over 90,000 random patches (`32oz/tests/same.sh 04f6a69`).
+- Two keys an octave apart pressed together (F A C E F A mashed, 726 hits): each its own drum at its own octave. The first such chord right after the octave keys move can still swap one pair.
 
 ## Building
 

@@ -45,36 +45,37 @@ enum { FILT_LP = 0, FILT_BP = 1, FILT_HP = 2 };
 
 // ---- arithmetic -------------------------------------------------------------------------------------------------
 
-// (a x b) >> 32. On the unit: Blackfin's 32 x 32 fractional product of four 16-bit products in the accumulators (the
-// compiler's own 32-bit multiply takes several cycles a product, and the unit has no 64-bit product a pack may use);
-// on a computer, three 16-bit products. Both within 2 of the exact. 32oz.cpp holds the first to the second at the
-// start (its self-test, on the log).
+// (a x b) >> 32, rounded down. On the unit: the Blackfin+'s 32 x 32 fractional product, cut off, in one instruction
+// (the unit has no 64-bit product a pack may use); on a computer, three 16-bit products, within 2 of the exact.
+// 32oz.cpp holds the first to the second at the start (its self-test, on the log). mulfr is (a x b) >> 31, the
+// instruction itself.
 static inline int mulhi_c(int a, int b) {
     int ah = a >> 16, bh = b >> 16;
     tu32 al = (tu32)a & 0xffffu, bl = (tu32)b & 0xffffu;
     return ah * bh + ((ah * (int)(bl >> 1) + 16384) >> 15) + (((int)(al >> 1) * bh + 16384) >> 15);
 }
 #if defined(__bfin__)
-static inline int mulhi(int a, int b) {
-    int r;
-    __asm__("A1 = %1.L * %2.L (FU);\n\t"
-            "A1 = A1 >> 16;\n\t"
-            "A1 += %1.H * %2.L (M), A0 = %1.H * %2.H;\n\t"
-            "A1 += %2.H * %1.L (M);\n\t"
-            "A1 = A1 >>> 15;\n\t"
-            "%0 = (A0 += A1);"
-            : "=d"(r) : "d"(a), "d"(b) : "A0", "A1");
-    return r >> 1;
-}
+static inline int mulfr(int a, int b) { int r; __asm__("%0 = %1 * %2 (T);" : "=d"(r) : "d"(a), "d"(b)); return r; }
+static inline int mulhi(int a, int b) { return mulfr(a, b) >> 1; }
+static inline int least(int a, int b) { int r; __asm__("%0 = MIN (%1, %2);" : "=d"(r) : "d"(a), "d"(b) : "cc"); return r; }
+static inline int most(int a, int b) { int r; __asm__("%0 = MAX (%1, %2);" : "=d"(r) : "d"(a), "d"(b) : "cc"); return r; }
 // a x b of the low 16 bits of each, signed: one cycle
 static inline int mul16(int a, int b) { int r; __asm__("%0 = %1.L * %2.L (IS);" : "=d"(r) : "d"(a), "d"(b)); return r; }
 #else
+#if defined(OZ32_EXACT)                                         // the unit's own product, for tests/same.cpp
+static inline int mulhi(int a, int b) { return (int)(((long long)a * b) >> 32); }
+static inline int mulfr(int a, int b) { return (int)(((long long)a * b) >> 31); }
+#else
 static inline int mulhi(int a, int b) { return mulhi_c(a, b); }
+static inline int mulfr(int a, int b) { return mulhi_c(a, b) * 2; }
+#endif
+static inline int least(int a, int b) { return a < b ? a : b; }
+static inline int most(int a, int b) { return a > b ? a : b; }
 static inline int mul16(int a, int b) { return (int)(short)a * (int)(short)b; }
 #endif
 static inline int mul_q30(int a, int b) { return mulhi(a, b) << 2; }      // b Q30
 static inline int mul_q24(int a, int b) { return mulhi(a, b) << 8; }      // b Q24 (|a x b| below 128 in Q24)
-static inline int sat(int v, int lim) { return v > lim ? lim : v < -lim ? -lim : v; }
+static inline int sat(int v, int lim) { return most(least(v, lim), -lim); }
 static inline int iabs(int v) { return v < 0 ? -v : v; }
 
 // A 257-entry table at a parameter (0..65535), with a straight line between two entries.
@@ -679,116 +680,194 @@ static inline void oz32_hit(Oz32Voice* v, const Oz32Patch* patch, int velocity) 
     block_start(v);
 }
 
-// `n` frames at 44,100 (a multiple of CONTROL) into o, Q24; silence once the hit is over.
+// libpo's generator, one draw on, and CONTROL draws on at once.
+static inline tu32 draw(tu32 r) { return r * 1103515245u + 12345u; }
+template <int N> struct Draws {
+    static const tu32 mul = Draws<N - 1>::mul * 1103515245u, add = Draws<N - 1>::add * 1103515245u + 12345u;
+};
+template <> struct Draws<0> { static const tu32 mul = 1u, add = 0u; };
+
+// The noise's filter over frames k to CONTROL: svf_step with its states held in registers, the kind settled outside
+// the loop. `t` the draws, and what the filter makes of them (Q20) in their place.
+template <int KIND> static inline void filter_run(Oz32Voice* v, int* t, int k) {
+    const int big = 0x3fffffff, low = -big;
+    int ic1 = v->nf.ic1, ic2 = v->nf.ic2, rd = v->nf.rd, ra = v->nf.ra;
+    const int a2 = v->nf.a2, d1m = v->nf.d1m, d1n = v->nf.d1n, a3m = v->nf.a3m, a3n = v->nf.a3n, kk = v->f_k;
+    for (; k < CONTROL; ++k) {
+        int n20 = ((int)(((tu32)t[k] & 0x7fffffffu) >> 6) - (1 << 24)) >> 4;  // -1..1, Q20 in the filter
+        int v3 = most(least(n20 - ic2, big), low);
+        int a = rd + mulfr(ic1, d1m), ar = a >> d1n;                          // svf_fine's two
+        rd = a - (ar << d1n);
+        int v1 = most(least(ic1 + most(least((mulfr(v3, a2) & ~1) - ar, big), low), big), low);
+        int b = ra + mulfr(v3, a3m), br = b >> a3n;
+        ra = b - (br << a3n);
+        int v2 = most(least(ic2 + most(least((mulfr(ic1, a2) & ~1) + br, big), low), big), low);
+        ic1 = most(least(v1 + most(least(v1 - ic1, big), low), big), low);
+        ic2 = most(least(v2 + most(least(v2 - ic2, big), low), big), low);
+        if (KIND == FILT_LP) t[k] = v2;
+        else {
+            int bp = sat(mulhi(v1, kk), big >> 5) << 5;
+            t[k] = KIND == FILT_BP ? bp : sat(n20 - bp - v2, big);
+        }
+    }
+    v->nf.ic1 = ic1; v->nf.ic2 = ic2; v->nf.rd = rd; v->nf.ra = ra;
+}
+// The filtered noise by the clap's ring (when it has one) and its gain, added to x.
+static inline void noise_run(Oz32Voice* v, int* t, int* x, int from, int ng, int dng) {
+    if (v->filt_kind == FILT_LP) filter_run<FILT_LP>(v, t, from);
+    else if (v->filt_kind == FILT_BP) filter_run<FILT_BP>(v, t, from);
+    else filter_run<FILT_HP>(v, t, from);
+    if (v->nenv_kind == NENV_RING && v->ring_step && v->n_stage != ENV_ATTACK) {
+        tu32 ph = v->ring_phase;
+        for (int k = from; k < CONTROL; ++k) {
+            int tri = 65535 - 2 * iabs((int)(ph >> 16) - 32768);
+            if (tri < 0) tri = 0;
+            int nf = mul_w16(sat(t[k], (1 << 27) - 1) << 4, sine_q15(((tu32)tri << 15) + 0x40000000u)) << 1;
+            ph += v->ring_step;
+            x[k] += sat(mulhi(nf, ng), 1 << 21) << 6;                         // Q24 x Q26 >> 32 = Q18, held to +-8, Q24
+            ng += dng;
+        }
+        v->ring_phase = ph;
+        return;
+    }
+    const int top = (1 << 27) - 1, top6 = 1 << 21;
+    for (int k = from; k < CONTROL; ++k) {
+        x[k] += sat(mulhi(sat(t[k], top) << 4, ng), top6) << 6;               // Q24, held to +-128, by the gain
+        ng += dng;
+    }
+}
+
+// CONTROL frames of the voice through the distortion, and through the EQ.
+static inline void distort_run(const Oz32Voice* v, int* o) {
+    const int third = 5592405, drive = v->dist_drive, gain = v->dist_gain;
+    if (drive < 65536) {
+        const int clip = v->dist_clip, off = v->dist_dc, drive8 = drive << 8;
+        for (int k = 0; k < CONTROL; ++k) {
+            int xc = sat(sat(o[k] - third, clip), 8 << 24);
+            int sq = mul_q24(xc, xc);
+            int t = mulhi(iabs(xc) - sq, drive8) << 8;
+            o[k] = mul_q24(mul_q24(xc, t + (1 << 24)) - off, gain);
+        }
+    } else {
+        const int drive7 = drive << 7, dc = 6835482;
+        for (int k = 0; k < CONTROL; ++k) {
+            int xs = sat(o[k], 4 << 24);
+            int xd = sat(mulhi(xs << 4, drive7), 1 << 25) << 5;
+            int xp = sat(xd - third, 1 << 24), xn = sat(-xd - third, 1 << 24);
+            int pos = mul_q24(xp, iabs(xp) - mul_q24(xp, xp) + (1 << 24)) + dc;
+            int neg = mul_q24(xn, iabs(xn) - mul_q24(xn, xn) + (1 << 24)) + dc;
+            o[k] = mul_q24((pos - neg) >> 1, gain);
+        }
+    }
+}
+static inline void eq_run(Oz32Voice* v, int* o) {
+    const int big = 0x3fffffff, em1 = v->e_m1;
+    Oz32Svf f = v->eq;
+    int x20 = 0;
+    for (int k = 0; k < CONTROL; ++k) {
+        int e1, e2;
+        x20 = o[k] >> 4;
+        svf_step(&f, x20, &e1, &e2);
+        o[k] = sat(x20 + (sat(mulhi(e1, em1), big >> 8) << 8), (1 << 26) - 1) << 4;
+    }
+    v->eq_in = x20;
+    v->eq.ic1 = f.ic1; v->eq.ic2 = f.ic2; v->eq.rd = f.rd; v->eq.ra = f.ra;
+}
+
+// `n` frames at 44,100 (a multiple of CONTROL) into o, Q24, held to +-1; silence once the hit is over. Every CONTROL
+// frames in stages, each a short loop with what it needs in registers: the draws, the oscillator, the noise, then the
+// distortion, the EQ and the level where the hit has them. The numbers are those of one loop frame by frame
+// (tests/same.sh holds it to the one before, bit for bit).
 static inline void oz32_block(Oz32Voice* v, int* o, int n) {
-    const int big = 0x3fffffff;
-    for (int c = 0; c < n; c += CONTROL) {
-        if (!v->on) { for (int k = 0; k < CONTROL; ++k) o[c + k] = 0; continue; }
+    const int big = 0x3fffffff, one = 1 << 24;
+    for (int* const end = o + n; o != end; o += CONTROL) {
+        if (!v->on) { for (int k = 0; k < CONTROL; ++k) o[k] = 0; continue; }
         control_advance(v);
         int og_t = osc_gain(v), ng_t = noise_gain(v), st_t = pitch_step(v);
         // the step moves by a line between control points; it wraps (above half the rate), so the line is taken the
         // short way round
         int dog = (og_t - v->og) / CONTROL, dng = (ng_t - v->ng) / CONTROL, dst = (int)((tu32)st_t - (tu32)v->st) / CONTROL;
-        int og = v->og, ng = v->ng;
-        tu32 st = (tu32)v->st;
-        tu32 phase = v->phase, rnd = v->rand;
-        const tu32 wave = v->wave, filt = v->filt_kind, ring = v->nenv_kind == NENV_RING && v->ring_step && v->n_stage != ENV_ATTACK;
-        const tu32 mod_noise = v->mod_kind == MOD_NOISE;
-        const int kk = v->f_k;
-        const tu32 shaped = v->use_dist | v->use_eq, use_dist = v->use_dist, use_eq = v->use_eq, post = v->post;
-        const int em1 = v->e_m1, level = v->level;
-        for (int k = 0; k < CONTROL; ++k) {
-            phase += st;
-            st += (tu32)dst;
-            // libpo's generator, in libpo's order: the pitch's noise source first (when it has one), then the noise's;
-            // both drawn at every frame, sounding or not
-            if (mod_noise) {
-                rnd = rnd * 1103515245u + 12345u;
-                int n = (int)(((rnd & 0x7fffffffu) >> 1) - 0x40000000u);
-                v->mod_state += mul_q30(n - v->mod_state, v->mod_alpha);
-            }
-            rnd = rnd * 1103515245u + 12345u;
-            int x = 0;
-            if (og) {
-                int w;
-                if (wave == 0) w = sine_q15(phase);
-                else if (wave == 1) {                                          // the top is 32767, never 32768: a word
-                    int t = (int)(phase >> 15) - 65536;                        // of 16 bits would flip its sign (a click)
-                    w = (t ^ (t >> 31)) - 32768;
+
+        // The oscillator. Its gain is 0 in all eight frames, or at most in the first (a line up from 0).
+        int og = v->og;
+        if (og | dog) {
+            tu32 st = (tu32)v->st, phase = v->phase;
+            if (v->wave == 0) {
+                for (int k = 0; k < CONTROL; ++k) {
+                    phase += st; st += (tu32)dst;
+                    o[k] = mulfr(og, sine_q15(phase) << 16) >> 4;             // Q28 x Q15 >> 16 = Q27, to Q24
+                    og += dog;
                 }
-                else w = (int)(phase >> 16) - 32768;
-                x = mul_w16(og, w) >> 3;                                       // Q28 x Q15 >> 16 = Q27, to Q24
-            }
-            og += dog;
-            if (ng) {
-                int n20 = ((int)((rnd & 0x7fffffffu) >> 6) - (1 << 24)) >> 4;  // -1..1, Q20 in the filter
-                int v1, v2;
-                svf_step(&v->nf, n20, &v1, &v2);
-                int nf;
-                if (filt == FILT_LP) nf = v2;
-                else {
-                    int bp = sat(mulhi(v1, kk), big >> 5) << 5;
-                    nf = filt == FILT_BP ? bp : sat(n20 - bp - v2, big);
+            } else if (v->wave == 1) {
+                for (int k = 0; k < CONTROL; ++k) {                           // the top is 32767, never 32768: a word
+                    phase += st; st += (tu32)dst;                             // of 16 bits would flip its sign (a click)
+                    int t = (int)(phase >> 15) - 65536;
+                    o[k] = mulfr(og, ((t ^ (t >> 31)) - 32768) << 16) >> 4;
+                    og += dog;
                 }
-                nf = sat(nf, (1 << 27) - 1) << 4;                                // Q24, held to +-128
-                if (ring) {
-                    tu32 s = v->ring_phase >> 16;
-                    int tri = 65535 - 2 * iabs((int)s - 32768);
-                    if (tri < 0) tri = 0;
-                    nf = mul_w16(nf, sine_q15(((tu32)tri << 15) + 0x40000000u)) << 1;
-                    v->ring_phase += v->ring_step;
-                }
-                x += sat(mulhi(nf, ng), 1 << 21) << 6;                          // Q24 x Q26 >> 32 = Q18, held to +-8, Q24
-            }
-            ng += dng;
-            if (!shaped) { o[c + k] = sat(x, 1 << 24); continue; }
-            x = sat(x, 8 << 24);
-            if (use_dist) {
-                const int third = 5592405;
-                if (v->dist_drive < 65536) {
-                    int xc = sat(sat(x - third, v->dist_clip), 8 << 24);
-                    int sq = mul_q24(xc, xc);
-                    int t = mulhi(iabs(xc) - sq, v->dist_drive << 8) << 8;
-                    x = mul_q24(mul_q24(xc, t + (1 << 24)) - v->dist_dc, v->dist_gain);
-                } else {
-                    int xs = sat(x, 4 << 24);
-                    int xd = sat(mulhi(xs << 4, v->dist_drive << 7), 1 << 25) << 5;
-                    int xp = sat(xd - third, 1 << 24), xn = sat(-xd - third, 1 << 24);
-                    const int dc = 6835482;
-                    int pos = mul_q24(xp, iabs(xp) - mul_q24(xp, xp) + (1 << 24)) + dc;
-                    int neg = mul_q24(xn, iabs(xn) - mul_q24(xn, xn) + (1 << 24)) + dc;
-                    x = mul_q24((pos - neg) >> 1, v->dist_gain);
+            } else {
+                for (int k = 0; k < CONTROL; ++k) {
+                    phase += st; st += (tu32)dst;
+                    o[k] = mulfr(og, ((int)(phase >> 16) - 32768) << 16) >> 4;
+                    og += dog;
                 }
             }
-            if (use_eq) {
-                int x20 = x >> 4;
-                int e1, e2;
-                svf_step(&v->eq, x20, &e1, &e2);
-                v->eq_in = x20;
-                x = sat(x20 + (sat(mulhi(e1, em1), big >> 8) << 8), (1 << 26) - 1) << 4;
-            }
-            if (post) x = sat(mulhi(sat(x, big), level), 1 << 20) << 4;
-            else x = sat(x, 1 << 24);
-            o[c + k] = x;
+            v->phase = phase;
+        } else {
+            v->phase += (tu32)v->st * (tu32)CONTROL + (tu32)dst * (tu32)(CONTROL * (CONTROL - 1) / 2);
+            for (int k = 0; k < CONTROL; ++k) o[k] = 0;
         }
+
+        // The noise, its draws in libpo's order: the pitch's noise source first (when it has one), then the noise's;
+        // both drawn at every frame, sounding or not.
+        int ng = v->ng;
+        if (ng | dng || v->mod_kind == MOD_NOISE) {
+            int d[CONTROL];                                                    // the draws
+            tu32 rnd = v->rand;
+            if (v->mod_kind == MOD_NOISE) {
+                int state = v->mod_state;
+                const int alpha = v->mod_alpha;
+                for (int k = 0; k < CONTROL; ++k) {
+                    rnd = draw(rnd);
+                    state += mul_q30((int)(((rnd & 0x7fffffffu) >> 1) - 0x40000000u) - state, alpha);
+                    d[k] = (int)(rnd = draw(rnd));
+                }
+                v->mod_state = state;
+            } else for (int k = 0; k < CONTROL; ++k) d[k] = (int)(rnd = draw(rnd));
+            v->rand = rnd;
+            if (ng | dng) {
+                int from = 0;
+                if (!ng) { from = 1; ng = dng; }                              // a line up from 0: its first frame is silent
+                noise_run(v, d, o, from, ng, dng);
+            }
+        } else v->rand = v->rand * Draws<CONTROL>::mul + Draws<CONTROL>::add;
+
+        if (v->use_dist | v->use_eq) {
+            for (int k = 0; k < CONTROL; ++k) o[k] = sat(o[k], 8 << 24);
+            if (v->use_dist) distort_run(v, o);
+            if (v->use_eq) eq_run(v, o);
+        }
+        if (v->post) {
+            const int level = v->level;
+            for (int k = 0; k < CONTROL; ++k) o[k] = sat(mulhi(sat(o[k], big), level), 1 << 20) << 4;
+        } else for (int k = 0; k < CONTROL; ++k) o[k] = sat(o[k], one);
         v->og = og_t; v->ng = ng_t; v->st = st_t;
-        v->phase = phase; v->rand = rnd;
         if (v->osc_stage == ENV_DONE && v->n_stage == ENV_DONE && eq_quiet(v)) v->on = 0;
     }
 }
 
 // `count` frames at 88,200 into `out` (Q1.31), from count/2 frames of the voice: a straight line between them.
-// count is even. Silence once the hit is over.
-static inline void oz32_render(Oz32Voice* v, int* out, int count, int gain_q15) {
+// count is a multiple of 2 CONTROL. Silence once the hit is over. The voice is held to +-1, so x 32767 / 32768 fits.
+static inline void oz32_render(Oz32Voice* v, int* out, int count) {
     int half[64];
     if (count > 128) count = 128;
     oz32_block(v, half, count >> 1);
-    for (int k = 0; k < count; k += 2) {
-        int s = half[k >> 1];
-        int mid = (v->last + s) >> 1;
-        v->last = s;
-        int a = (mid >> 9) * gain_q15, b = (s >> 9) * gain_q15;       // Q15 x Q15 = Q30
-        out[k] = sat(a, 0x3fffffff) << 1;
-        out[k + 1] = sat(b, 0x3fffffff) << 1;
+    int last = v->last;
+    for (int k = 0; k < count >> 1; ++k) {
+        int s = half[k], a = ((last + s) >> 1) >> 9, b = s >> 9;
+        last = s;
+        *out++ = ((a << 15) - a) << 1;                                       // Q15 x 32767, to Q1.31
+        *out++ = ((b << 15) - b) << 1;
     }
+    v->last = last;
 }

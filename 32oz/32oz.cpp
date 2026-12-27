@@ -153,11 +153,6 @@ struct Voice {
 static_assert(sizeof(Voice) <= VOICE_BYTES, "a voice's memory holds it");
 
 static u32 serial_now;                            // the audio thread's alone
-// At most SHAPED_MOST hits with the distortion or the EQ (the voice's dearest paths) ring at once: a fifth fades the
-// oldest out, so that six voices together stay within six times the cost declared. The audio thread's alone.
-enum { SHAPED_MOST = 4 };
-static u32 shaped_serial[VOICES];                 // the serial of the shaped hit each voice plays, 0 for none
-static u32 faded_serial[VOICES];                  // a voice's hit to fade out at its next block
 static u32 newest[SLOTS][SOUNDS];                 // the newest hit of each sound
 static u32 newest_choke[SLOTS][CHOKES + 1];       // the newest hit of each choke group
 // A choked hit fades out over FADE_FRAMES (5.8 ms): no step where the cut falls between zero crossings. A hit put
@@ -189,7 +184,8 @@ static void pan_block(const Voice* v, int* out) {
 }
 static void silence(int* out) { for (u32 k = 0; k < 2u * FRAMES; ++k) out[k] = 0; }
 enum { PENDING = 8 };
-static volatile u32 pending[PENDING];             // keys of the keyboard gone down, not played yet: 0x100 | the sound
+static volatile u32 pending[PENDING];             // keys of the keyboard gone down, not played yet: 0x100 | the sound,
+                                                  // and 0x200 once its octave's twin, down with it, has played
 static volatile u32 pending_head;                 // the input function's
 static u32 pending_seen[PENDING], pending_ms[PENDING];   // the frame's, to drop a press no note followed
 static volatile u32 hit_word;                     // the last hit: count << 16, 0x8000 if a key was pressed, slot << 8, sound
@@ -204,8 +200,12 @@ static u32 hl_said;
 
 #include "32oz_note.h"
 
-// The key pressed just before whose note is nearest, no further off than `near`: its place in `pending`, or -1.
-static int pending_near(int note, int near, int* octaves) {
+static signed char key_octaves[SLOTS];            // what the arrows moved the last key's sound by. The audio thread's
+
+// The key pressed just before whose note is nearest, no further off than `near`: its place in `pending`, or -1. Two
+// keys an octave apart go down together: either could give the note, with the arrows an octave apart, and it is the
+// one the arrows as last known (`arrows`) give.
+static int pending_near(int note, int near, int arrows, int* octaves) {
     int best = -1, best_d = 0;
     for (u32 i = 0; i < (u32)PENDING; ++i) {
         u32 p = pending[i];
@@ -215,28 +215,35 @@ static int pending_near(int note, int near, int* octaves) {
         while (d < -(6 << 16)) { d += 12 << 16; --oct; }
         int a = d < 0 ? -d : d;
         if (a > near) continue;                                         // another note than the key's
-        if (best < 0 || a < best_d) { best = (int)i; best_d = a; *octaves = oct; }
+        int from = oct - arrows, best_from = *octaves - arrows;
+        if (best < 0 || a < best_d || (a == best_d && (from < 0 ? -from : from) < (best_from < 0 ? -best_from : best_from))) { best = (int)i; best_d = a; *octaves = oct; }
     }
     return best;
 }
-static signed char key_octaves[SLOTS];            // what the arrows moved the last key's sound by. The audio thread's
-
 // The sound a hit plays and the octaves it is moved by, from the note its pitch goes to. A key of the keyboard pressed
 // just before plays its own sound when the note is that key's, give or take octaves (the arrows, which move the sound by
 // octaves), or, while the pitch is on its way or says no note clearly, the nearest key's; any other note (a sequence, MIDI, a finger
 // pattern) plays the sound of its pitch, the lowest F at the unit's octave 0 the first, two octaves round.
 static u32 sound_of(const Ahead& to, u32 slot, int* octaves, u32* pressed) {
     const int NEAR = 22938;                                             // 0.35 of a semitone
-    int oct = 0, best = pending_near(to.note, NEAR, &oct);
-    if (best < 0 && to.still) best = pending_near(to.now, NEAR, &oct);
+    const int arrows = key_octaves[slot];
+    int oct = 0, best = pending_near(to.note, NEAR, arrows, &oct);
+    if (best < 0 && to.still) best = pending_near(to.now, NEAR, arrows, &oct);
     if (best < 0 && (to.far || to.how != AHEAD_SURE)) {
-        best = pending_near(to.note, to.far || to.how == AHEAD_LOST ? 6 << 16 : 3 << 15, &oct);
+        best = pending_near(to.note, to.far || to.how == AHEAD_LOST ? 6 << 16 : 3 << 15, arrows, &oct);
         if (to.far || to.how == AHEAD_LOST) oct = key_octaves[slot];              // still far off: the octave is the last key's
     }
     if (best >= 0) {
         u32 p = pending[best];
         pending[best] = 0;
-        key_octaves[slot] = (signed char)oct;
+        // the arrows are learned from a key without a twin an octave off beside it: of two, the note does not tell which
+        u32 twin = p & 0x200u;
+        for (u32 i = 0; i < (u32)PENDING; ++i) {
+            u32 q = pending[i];
+            int off = (int)(q & 31u) - (int)(p & 31u);
+            if ((q & 0x100u) && (off == 12 || off == -12)) { pending[i] = q | 0x200u; twin = 1; }
+        }
+        if (!twin) key_octaves[slot] = (signed char)oct;
         *octaves = oct;
         *pressed = 1;
         return p & 31u;
@@ -263,7 +270,7 @@ extern "C" void oz32_voice_render(const Op1fVoiceBlock* now) {
         // the last hit, if it still sounds, fades out over this block rather than stopping at once
         u32 tail = v->t.on;
         if (tail) {
-            oz32_render(&v->t, out, FRAMES, 32767);
+            oz32_render(&v->t, out, FRAMES);
             if (!v->fade) v->fade = 32767;
             if (v->fade_step < FADE_STEP_FAST) v->fade_step = FADE_STEP_FAST;
             fade_block(v, out);
@@ -271,7 +278,6 @@ extern "C" void oz32_voice_render(const Op1fVoiceBlock* now) {
         }
         v->t.on = 0;
         v->fade = 0;
-        if (shaped_serial[voice] == v->serial) shaped_serial[voice] = 0;
         v->waiting = 2;
         v->first = now->step;
         v->wait_slot = now->slot & 7u;
@@ -316,21 +322,6 @@ extern "C" void oz32_voice_render(const Op1fVoiceBlock* now) {
         v->choke = kit[slot][n].choke <= (u32)CHOKES ? kit[slot][n].choke : 0u;
         if (v->choke) newest_choke[slot][v->choke] = v->serial;
         v->fade = 0;
-        shaped_serial[voice] = 0;
-        if (v->t.use_dist | v->t.use_eq) {
-            for (;;) {
-                u32 count = 0, oldest = VOICES;
-                for (u32 i = 0; i < (u32)VOICES; ++i) {
-                    if (!shaped_serial[i]) continue;
-                    ++count;
-                    if (oldest == (u32)VOICES || shaped_serial[i] < shaped_serial[oldest]) oldest = i;
-                }
-                if (count < (u32)SHAPED_MOST) break;
-                faded_serial[oldest] = shaped_serial[oldest];
-                shaped_serial[oldest] = 0;
-            }
-            shaped_serial[voice] = v->serial;
-        }
         hit_word = ((((hit_word >> 16) + 1u) & 0xffffu) << 16) | (pressed ? 0x8000u : 0u) | (slot << 8) | n;
         last_note = (note + 32768) >> 16;
         last_step = now->step;
@@ -348,28 +339,20 @@ extern "C" void oz32_voice_render(const Op1fVoiceBlock* now) {
         silence(out);
         voice_level[voice] = 0;
         voice_key[voice] = 0;
-        shaped_serial[voice] = 0;
         return;
     }
 #if OZ32_HITLOG
     if (v->dbg_blocks && v->dbg_blocks < 8u) { u32 h = hl_head; hl_step[h & 63u] = now->step; hl_what[h & 63u] = 0x800000u | (v->dbg_blocks << 8) | (voice << 24); hl_head = h + 1u; ++v->dbg_blocks; }
 #endif
-    oz32_render(&v->t, out, FRAMES, 32767);
+    oz32_render(&v->t, out, FRAMES);
     {
         u32 sl = v->slot & 7u;
         u32 choked = newest[sl][v->sound < (u32)SOUNDS ? v->sound : 0u] != v->serial ||
                      (v->choke && newest_choke[sl][v->choke] != v->serial);
         if (choked && !v->fade) { v->fade = 32767; v->fade_step = FADE_STEP; }
-        if (faded_serial[voice] == v->serial) {   // a fifth shaped hit came
-            faded_serial[voice] = 0;
-            if (!v->fade) v->fade = 32767;
-            v->fade_step = FADE_STEP_FAST;
-            if (shaped_serial[voice] == v->serial) shaped_serial[voice] = 0;
-        }
         if (v->fade && fade_block(v, out)) {
             v->t.on = 0;
             v->fade = 0;
-            if (shaped_serial[voice] == v->serial) shaped_serial[voice] = 0;
         }
     }
     int peak = 0;
