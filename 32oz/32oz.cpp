@@ -106,19 +106,42 @@ static void factory(u32 slot, u32 which) {
     }
 }
 
-// A sound's values at its morph: A to B by a straight line. 65535 is B itself.
-static void patch_of(const Sound* s, Oz32Patch* p) {
-    int m = (s->morph + (s->morph >> 15)) >> 1;   // 0 .. 32768
+// The engine's eight values are what the unit's LFOs (and MIDI) move, in the places and colours of the play page's knobs:
+// each -1000 to 1000, the whole way down or up from the sound's own. No knob of 32oz's sets them: they rest at 0, where
+// the frame function puts them back. Until all of a slot's rest, nothing moves its sounds. The first of a factory sound
+// not kept yet holds the kit instead (kit_of).
+enum { VALUE_MORPH, VALUES = 8 };
+static const unsigned char MOVES[VALUES] = {255, P_OSC_FREQ, P_OSC_DCY, P_MIX, P_DIST, P_MOD_AMT, P_NENV_DCY, P_NFIL_FRQ};
+static volatile u32 rests[SLOTS];                 // frames they have rested, up to 3: from 3 on they count
+static u16 moved_by(u32 value, int moved) {       // a value moved so far of its whole way
+    int m = (int)value + moved * 66;
+    return (u16)(m < 0 ? 0 : m > 65535 ? 65535 : m);
+}
+// The factory kit a sound's first value stands for: the kits' files hold 0 to 7 sevenths of the knob's way there. At
+// rest, in the middle, or anywhere else, it is none of them: the first.
+static u32 kit_of(int value) {
+    for (u32 k = 0; k < 8u; ++k) {
+        static const short AT[8] = {-1000, -714, -429, -143, 143, 429, 714, 1000};
+        int off = value - AT[k];
+        if (off >= -3 && off <= 3) return k;
+    }
+    return 0;
+}
+static volatile u32 morph_heard[SLOTS];           // the last hit's: moved by << 16 (signed), 1 << 8, sound
+
+// A sound's values at a morph: A to B by a straight line. 65535 is B itself.
+static void patch_of(const Sound* s, u32 morph, Oz32Patch* p) {
+    int m = (int)((morph + (morph >> 15)) >> 1);  // 0 .. 32768
     for (u32 i = 0; i < (u32)P_COUNT; ++i) {
         int a = s->a[i], b = s->b[i];
         p->p[i] = (u16)(a + (((b - a) * m) >> 15));
     }
 }
 
-// A sound's pan at its morph, as the gains of left and right (Q31). In the middle both are full, so a sound there is as
+// A sound's pan at a morph, as the gains of left and right (Q31). In the middle both are full, so a sound there is as
 // loud as with no pan; to a side, only the other side falls, in a straight line to silence.
-static void pan_of(const Sound* s, int* left, int* right) {
-    int m = (s->morph + (s->morph >> 15)) >> 1;
+static void pan_of(const Sound* s, u32 morph, int* left, int* right) {
+    int m = (int)((morph + (morph >> 15)) >> 1);
     int a = s->pan[0], b = s->pan[1];
     int d = a + (((b - a) * m) >> 15) - PAN_MIDDLE;
     int off = d < 0 ? -d : d;
@@ -304,8 +327,14 @@ extern "C" void oz32_voice_render(const Op1fVoiceBlock* now) {
         const int note = to.note;
         u32 pressed = 0, n = sound_of(to, slot, &octaves, &pressed);
         Oz32Patch p;
-        patch_of(&kit[slot][n], &p);
-        pan_of(&kit[slot][n], &v->left, &v->right);
+        // the values where the LFOs have them as the hit starts: the hit keeps them
+        const u32 move = rests[slot] >= 3u;
+        const u32 morph = moved_by(kit[slot][n].morph, move ? now->values[VALUE_MORPH] : 0);
+        morph_heard[slot] = (u32)(move ? now->values[VALUE_MORPH] : 0) << 16 | 0x100u | n;
+        patch_of(&kit[slot][n], morph, &p);
+        for (u32 i = 1; i < (u32)VALUES && move; ++i)
+            if (now->values[i]) p.p[MOVES[i]] = moved_by(p.p[MOVES[i]], now->values[i]);
+        pan_of(&kit[slot][n], morph, &v->left, &v->right);
         // each hit its own noise: a seed from the hit's number, spread over the word (a hat and a snare together
         // would otherwise sum one noise twice, and phase)
         oz32_start_seeded(&v->t, &p, v->wait_velocity, (serial_now + 1u) * 2654435761u + (u32)OZ32_LIBPO_SEED);
@@ -706,8 +735,10 @@ static void keep(u32 ms) {
             save_mask &= ~bit;
             if (got != 0) {
                 int which = 0;
-                if (op1f_param_get(&op1f_card_32oz, ASK_ENGINE, slot, 0, &which) != 0) which = 0;
-                factory(slot, (u32)which);
+                // read before the values are put to rest; from then on the kit is kept with the sound itself
+                if (op1f_param_get(&op1f_card_32oz, ASK_ENGINE, slot, VALUE_MORPH, &which) == 0) { save_mask |= bit; save_ms[slot] = ms + 500u; }
+                else which = 0;
+                factory(slot, kit_of(which));
             }
             continue;
         }
@@ -1404,9 +1435,9 @@ static void paint_art(void* c, u32 page, const u16* p, u16 pan) {
     }
 }
 
-// The morph on the edit pages: a ball on its way from A to B
-static void paint_morph(void* c, const Sound& s) {
-    enum { X0 = 46, X1 = 109, Y = 41, BALL = 11 };
+// The morph: a ball on its way from A to B, where the last hit had it
+static void paint_morph(void* c, u32 morph) {
+    enum { X0 = 46, X1 = 109, Y = 20, BALL = 11 };
     static unsigned char ball[BALL][BALL];
     if (!ball[BALL / 2][BALL / 2])
         for (int y = 0; y < BALL; ++y)
@@ -1414,7 +1445,7 @@ static void paint_morph(void* c, const Sound& s) {
                 int dx = x * 16 - 80, dy = y * 16 - 80, k = (80 + 8 - root((u32)(dx * dx + dy * dy))) * 16;
                 ball[y][x] = (unsigned char)(k < 0 ? 0 : k > 255 ? 255 : k);
             }
-    int x = X0 + (((int)s.morph * (X1 - X0) + 32768) >> 16);
+    int x = X0 + (((int)morph * (X1 - X0) + 32768) >> 16);
     op1f_paint_box(c, X0, Y, X1 - X0 + 1, 1, COL_DARK);
     op1f_paint_box(c, X0, Y - 2, 1, 5, COL_DARK);
     op1f_paint_box(c, X1, Y - 2, 1, 5, COL_DARK);
@@ -1645,15 +1676,11 @@ static void dress(void* c, u32 slot, u32 how, u32 shift) {
             say(t, PLAY_P[shift][k], vals[PLAY_P[shift][k]], (ui.hundredths >> (k + 1u)) & 1u);
             set(VF[k], t);
         }
-        put_key(t, sel);
-        set(F_ANM, t);
         pill(0, "edit");
     } else if (view == MODE_ADVANCED) {
         const PageDef& pd = PAGE[ui.page];
         set(F_APG, pd.name);
         static const u32 NF[3] = {F_A1N, F_A2N, F_A3N}, VF[3] = {F_A1V, F_A2V, F_A3V};
-        put_key(t, sel);
-        set(F_ANM, t);
         u32 what = 0;
         if (ui.page == (u32)PAGE_PO32) {
             u32 done = 0, colour = COL_ORANGE;
@@ -1763,7 +1790,12 @@ static void dress(void* c, u32 slot, u32 how, u32 shift) {
         if (ui.shape[k] && ((shapes_up ^ ui.shape_on) >> k & 1u)) op1f_show(ui.shape[k], (int)(shapes_up >> k & 1u));
     }
     ui.shape_on = shapes_up;
-    if (view != (u32)MODE_LIST) paint_morph(c, s);
+    if (view != (u32)MODE_LIST) {
+        // where the sound's last hit had it, while the value is being moved at all
+        u32 last = morph_heard[slot];
+        int heard = (last & 0x1ffu) == (0x100u | sel) ? (int)last >> 16 : 0;
+        paint_morph(c, moved_by(s.morph, heard));
+    }
     if (view == MODE_PLAY) paint_play(c, slot, s);
     else if (view == (u32)MODE_LIST) paint_pads(c, 32, is_new() && !listening ? layers_of(GRID) : list_layers(), 0);
     else if (ui.page == (u32)PAGE_PO32) {
@@ -1797,6 +1829,18 @@ extern "C" void oz32_page_frame(const Op1fFrame* now) {
     }
     static u32 renewed;
     if (!renewed && !now->disk) { renewed = 1; renew::kits(); }
+    for (u32 i = 0; i < (u32)SLOTS; ++i) {        // the values put back to rest, once keep has read what they stand for
+        static u32 away[SLOTS];
+        int at = 0;
+        if (((load_mask >> i) & 1u) || op1f_param_get(&op1f_card_32oz, ASK_ENGINE, i, 0, &at) != 0) { rests[i] = away[i] = 0; continue; }
+        u32 off = 0;
+        for (u32 k = 0; k < (u32)VALUES; ++k)
+            if (op1f_param_get(&op1f_card_32oz, ASK_ENGINE, i, k, &at) == 0 && (at > 1 || at < -1)) off |= 1u << k;
+        if (!off) { away[i] = 0; if (rests[i] < 3u) rests[i] = rests[i] + 1u; continue; }
+        rests[i] = 0;
+        if (++away[i] < 8u) continue;             // a sound just loaded: its call to read it comes first
+        for (u32 k = 0; k < (u32)VALUES; ++k) if ((off >> k) & 1u) op1f_param_set(&op1f_card_32oz, ASK_ENGINE, i, k, 0);
+    }
     keep(now->ms);
     files(now->ms, now->disk);
     if (!now->disk) { take_heard(now->ms); if (ui.mode == MODE_LIST || ui.mode == MODE_NAME || ui.page == (u32)PAGE_PO32) peek(now->ms); }

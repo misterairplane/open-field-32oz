@@ -42,14 +42,7 @@
         "render": "oz32_voice_render",
         "reset": "oz32_reset",
         "shown": "oz32_shown",
-        "params": [
-          {
-            "name": "kit",
-            "low": 0,
-            "high": 7,
-            "start": 0
-          }
-        ],
+        "params": [{"name": "morph", "low": -1000, "high": 1000, "start": 0}, {"name": "pitch", "low": -1000, "high": 1000, "start": 0}, {"name": "decay", "low": -1000, "high": 1000, "start": 0}, {"name": "balance", "low": -1000, "high": 1000, "start": 0}, {"name": "drive", "low": -1000, "high": 1000, "start": 0}, {"name": "mod amt", "low": -1000, "high": 1000, "start": 0}, {"name": "noise decay", "low": -1000, "high": 1000, "start": 0}, {"name": "filter", "low": -1000, "high": 1000, "start": 0}],
         "sounds": [
           {
             "name": "deep",

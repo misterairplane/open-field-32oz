@@ -28,8 +28,8 @@ BLACK = "#000005"
 PLACES = [
     # the main page has its texts where the advanced pages have them, but for the one at the top right
     ("mnt", BLUE, 460, 12, "r"),
-    # the advanced pages: the sound and its side, the page's name and the morph, the three knobs it edits, the keys
-    ("anm", LIGHT, 20, 12, "l"), ("ma", LIGHT, 20, 33, "l"), ("mad", DARK, 20, 33, "l"), ("mb", LIGHT, 123, 33, "l"), ("mbd", DARK, 123, 33, "l"),
+    # the advanced pages: the sound's two sides, the page's name and the morph, the three knobs it edits, the keys
+    ("ma", LIGHT, 20, 12, "l"), ("mad", DARK, 20, 12, "l"), ("mb", LIGHT, 123, 12, "l"), ("mbd", DARK, 123, 12, "l"),
     ("apg", GREY, 460, 12, "r"), ("amo", BLUE, 460, 32, "r"),
     ("a1n", OCHRE, 100, 153, "c"), ("a1v", LIGHT, 100, 172, "c"),
     ("a2n", GREY, 240, 153, "c"), ("a2v", LIGHT, 240, 172, "c"),

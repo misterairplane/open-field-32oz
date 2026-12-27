@@ -9,7 +9,7 @@
 .global op1f_art_32oz
 .type op1f_art_32oz, STT_OBJECT
 op1f_art_32oz:
-    .long 0x31545241, 1, 6126, 2
+    .long 0x31545241, 1, 6016, 2
     .ascii "32oz"
     .fill 12, 1, 0
 .global op1f_art_32oz_path
@@ -18,5 +18,5 @@ op1f_art_32oz_path:
     .fill 48, 1, 0
     .ascii "32oz-page.svg"
     .fill 11, 1, 0
-    .long 0, 6126, 0xfe456c00    /* 32oz/32oz.svg.make */
+    .long 0, 6016, 0xdc4302e2    /* 32oz/32oz.svg.make */
 .size op1f_art_32oz, .-op1f_art_32oz

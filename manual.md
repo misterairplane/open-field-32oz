@@ -12,7 +12,7 @@
 
 There are eight ready-made kits too. Open the sound browser and look in the **32oz** folder: deep, dust, metal, tight, boom, glass, noise and lo-fi.
 
-The last drum you played is the one you're changing. Its number is at the top left. The keys are numbered 1 to 24, and 1 is the lowest F. The number belongs to the key, so it stays put when you swap or copy sounds.
+The last drum you played is the one you're changing. The keys are numbered 1 to 24, and 1 is the lowest F. The number belongs to the key, so it stays put when you swap or copy sounds.
 
 ## Careful: it can get loud
 
@@ -30,7 +30,7 @@ Turn the OP-1's volume down first, play the drum, then turn it back up slowly. B
 
 Every drum has two versions, called **A** and **B**. They can be close to each other or completely different.
 
-The line under the number shows where you are. The ball on the left means you hear A, on the right means B. In between you hear a mix of the two. This is called the morph.
+The line at the top left shows where you are. The ball on the left means you hear A, on the right means B. In between you hear a mix of the two. This is called the morph.
 
 - `blue`: turn it to slide from A to B
 
@@ -121,6 +121,35 @@ Click `ochre` again to turn it off. It's one switch for all your drums, and your
 > If you see **rate limit**, the wobble can't go any faster, so the pitch stops there too. Turn the lock off to go higher.
 
 > The octave arrows still move only the pitch.
+
+## Let the LFO change your drums
+
+The OP-1's own LFO can turn 32oz's knobs for you, so a drum doesn't sound the same on every hit.
+
+1. Hold `shift` and press `T4`. Pick **value** from the list.
+2. Turn `orange` to choose what it changes. The picture shows which knob that is.
+3. Turn `grey` until it says **free**. If you skip this, the LFO starts over on every hit and they all sound the same.
+4. Turn `ochre` for how much it changes, and `blue` for how fast.
+5. Play one drum a few times and listen to it change.
+
+It can change these eight things:
+
+- **morph**: between A and B
+- **pitch**: how high or low it is
+- **decay**: how long it rings
+- **balance**: tone or noise
+- **drive**: how thick and rough it is
+- **mod amt**: how much the pitch moves
+- **noise decay**: how long the noise lasts
+- **filter**: how bright or dark the noise is
+
+Each hit gets its setting the moment you play it, and keeps it until it stops ringing. Your own settings aren't changed. Switch the LFO off and the drums are back to how you made them.
+
+> The LFO works on all 24 drums, not just the last one you played.
+
+> Drive can make a drum a lot louder. Start with a small amount.
+
+> A morph that's already all the way at B can only move towards A, and the other way round.
 
 ## Lift and drop: copying
 

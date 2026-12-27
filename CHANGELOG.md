@@ -61,6 +61,7 @@ The main screen has a new design.
 ### Also new
 
 - Click blue on any page to jump between A and B.
+- The OP-1's LFO can change eight things from hit to hit: morph, pitch, decay, balance, drive, mod amount, noise decay and filter.
 - A drum's A and B can each be panned left or right on their own.
 - Drums no longer have names. Each key has a number, 1 to 24, so you can put any sound anywhere.
 - Fixed: clicks in the triangle wave, most heard on low, long drums.

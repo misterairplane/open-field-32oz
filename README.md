@@ -38,6 +38,10 @@ Click a knob to move in tiny steps of 0.01. The last two digits go in brackets w
 
 **Rate lock** is for bells, metal and other FM-style sounds. In sine mode, click ochre on the pitch mod page. From then on the speed of the wobble follows the pitch, so you can play the sound higher or lower and it keeps its character.
 
+## Let the LFO move it
+
+The OP-1's own LFO can change a drum from hit to hit. Pick the **value** LFO, choose what it changes (morph, pitch, decay, balance, drive, mod amount, noise decay or filter), and set DEST to **FREE**. Each hit keeps the setting it started with. Go easy on drive, because it can get loud.
+
 ## Copy and swap
 
 | Copy | Swap |

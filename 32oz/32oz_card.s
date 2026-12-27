@@ -65,13 +65,47 @@ op1f_card_32oz_ask_0:
     .long 4
     .long oz32_voice_render
     .long oz32_reset
-    .long 1
-    .ascii "kit"
-    .fill 13, 1, 0
+    .long 8
+    .ascii "morph"
+    .fill 11, 1, 0
+    .long -1000
+    .long 1000
     .long 0
-    .long 7
+    .ascii "pitch"
+    .fill 11, 1, 0
+    .long -1000
+    .long 1000
     .long 0
-    .fill 196, 1, 0
+    .ascii "decay"
+    .fill 11, 1, 0
+    .long -1000
+    .long 1000
+    .long 0
+    .ascii "balance"
+    .fill 9, 1, 0
+    .long -1000
+    .long 1000
+    .long 0
+    .ascii "drive"
+    .fill 11, 1, 0
+    .long -1000
+    .long 1000
+    .long 0
+    .ascii "mod amt"
+    .fill 9, 1, 0
+    .long -1000
+    .long 1000
+    .long 0
+    .ascii "noise decay"
+    .fill 5, 1, 0
+    .long -1000
+    .long 1000
+    .long 0
+    .ascii "filter"
+    .fill 10, 1, 0
+    .long -1000
+    .long 1000
+    .long 0
     .long 8
     .long op1f_card_32oz_ask_0_sounds
 .size op1f_card_32oz_ask_0, .-op1f_card_32oz_ask_0

@@ -6,10 +6,10 @@
       "items": [
         "Send your drums to a real PO-32: page 9 lays them out on its 16 buttons. The transfer is loud and harsh: turn down and take headphones off.",
         "Bring in a PO-32's drums: play its transfer into the OP-1 on page 10, or put a WAV recording of it in the 32oz folder.",
-        "Copy a drum with lift and drop: hold its key and press lift, then hold another and press drop. Add shift to copy both sides.",
-        "Swap two drums: hold lift and press two keys.",
+        "Copy a drum: hold its key and press lift, then hold another and press drop. Add shift to lift both sides. To swap two, hold lift and press two keys.",
         "Click a knob for tiny steps of 0.01, or hold shift on the edit pages for 0.1. The pitch shows its nearest note.",
         "Rate lock: on the pitch mod page, in sine mode, click ochre. The speed of modulation then follows the pitch, so the sound keeps its character.",
+        "The OP-1's LFO can change morph, pitch, decay, balance, drive, mod amount, noise decay or filter from hit to hit. Set DEST to FREE.",
         "A new main screen, and new designs for the edit pages. Drums go by their key's number, 1 to 24, instead of a name.",
         "A drum's A and B can each be panned left or right on their own. Fixed clicks in the triangle wave and keys that sometimes played the drum next to them."
       ]

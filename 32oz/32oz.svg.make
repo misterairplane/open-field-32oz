@@ -1,8 +1,8 @@
 op1f picture 2
-size 6419
+size 6309
 from tempo.svg 43996 eb050950
 c 0 0 371
-a 6041
+a 5931
 <g id="pl1"><line fill="none" stroke="#A2A4A6" stroke-width="20" stroke-linecap="round" x1="9.3" y1="210" x2="64.3" y2="210"/></g>
 <g id="pl2"><line fill="none" stroke="#A2A4A6" stroke-width="20" stroke-linecap="round" x1="145.3" y1="210" x2="200.3" y2="210"/></g>
 <g id="pl3"><line fill="none" stroke="#A2A4A6" stroke-width="20" stroke-linecap="round" x1="279.6" y1="210" x2="334.6" y2="210"/></g>
@@ -13,11 +13,10 @@ a 6041
 <g id="lrb"><path fill="#0E1C26" d="M292,38H474V60H292z"/></g>
 <g id="cur"><path fill="#8A653C" d="M0,0H1V21H0z"/></g>
 <g id="mnt"><path fill="none" stroke="#3C6087" stroke-width="1.3" stroke-linecap="square" d="M460,27V12"/></g>
-<g id="anm"><path fill="none" stroke="#A2A4A6" stroke-width="1.3" stroke-linecap="square" d="M20,27V12"/></g>
-<g id="ma"><path fill="none" stroke="#A2A4A6" stroke-width="1.3" stroke-linecap="square" d="M20,48V33"/></g>
-<g id="mad"><path fill="none" stroke="#545E69" stroke-width="1.3" stroke-linecap="square" d="M20,48V33"/></g>
-<g id="mb"><path fill="none" stroke="#A2A4A6" stroke-width="1.3" stroke-linecap="square" d="M123,48V33"/></g>
-<g id="mbd"><path fill="none" stroke="#545E69" stroke-width="1.3" stroke-linecap="square" d="M123,48V33"/></g>
+<g id="ma"><path fill="none" stroke="#A2A4A6" stroke-width="1.3" stroke-linecap="square" d="M20,27V12"/></g>
+<g id="mad"><path fill="none" stroke="#545E69" stroke-width="1.3" stroke-linecap="square" d="M20,27V12"/></g>
+<g id="mb"><path fill="none" stroke="#A2A4A6" stroke-width="1.3" stroke-linecap="square" d="M123,27V12"/></g>
+<g id="mbd"><path fill="none" stroke="#545E69" stroke-width="1.3" stroke-linecap="square" d="M123,27V12"/></g>
 <g id="apg"><path fill="none" stroke="#545E69" stroke-width="1.3" stroke-linecap="square" d="M460,27V12"/></g>
 <g id="amo"><path fill="none" stroke="#3C6087" stroke-width="1.3" stroke-linecap="square" d="M460,47V32"/></g>
 <g id="a1n"><path fill="none" stroke="#8A653C" stroke-width="1.3" stroke-linecap="square" d="M100,168V153"/></g>
