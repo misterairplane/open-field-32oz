@@ -20,14 +20,16 @@ OUT_H = os.path.join(HERE, "..", "32oz", "32oz_face.h")
 # The unit's palette (content/display/palette.svg): the knobs' colours, and the greys
 BLUE, OCHRE, GREY, ORANGE = "#3C6087", "#8A653C", "#545E69", "#CC1F00"
 LIGHT, DARK = "#A2A4A6", "#545E69"
-WHITE = "#CDD0C2"                                    # the picked row, and a name being made
+WHITE = "#CDD0C2"                                    # the picked row, a name being made, and the letters on its pills
+NAME_PILLS = {1: "#2B4261", 2: "#8A653A", 4: "#E62910"}   # the unit's while a name is made: blue, ochre and red; its third is PILL
 PILL = "#A2A4A6"                                     # all four the unit's grey one, black letters on them
 BLACK = "#000005"
 
 # id, colour, x, y of the letters' top. The alignment is 32oz.cpp's (left, centre or right of x).
 PLACES = [
     # the main page has its texts where the advanced pages have them, but for the one at the top right
-    ("mnt", BLUE, 460, 12, "r"),
+    ("mnt", BLUE, 460, 12, "r"), ("mck", BLUE, 20, 12, "l"),   # the morph's number; with shift the choke group, in the morph's place
+    ("mnr", ORANGE, 460, 12, "r"), ("amr", ORANGE, 460, 32, "r"),   # a word on what happened, there and on the advanced pages
     # the advanced pages: the sound's two sides, the page's name and the morph, the three knobs it edits, the keys
     ("ma", LIGHT, 20, 12, "l"), ("mad", DARK, 20, 12, "l"), ("mb", LIGHT, 123, 12, "l"), ("mbd", DARK, 123, 12, "l"),
     ("apg", GREY, 460, 12, "r"), ("amo", BLUE, 460, 32, "r"),
@@ -37,6 +39,8 @@ PLACES = [
     # what T1 to T4 do, small letters in the middle of their pills, and the page's number between them
     ("t1", BLACK, 37, 205, "c", 10), ("t2", BLACK, 173, 205, "c", 10), ("tc", DARK, 240, 205, "c", 10), ("t3", BLACK, 307, 205, "c", 10),
     ("t4", BLACK, 442, 205, "c", 10),
+    # while a name is made: light letters on the coloured pills, as the unit's own
+    ("n1", WHITE, 37, 205, "c", 10), ("n2", WHITE, 173, 205, "c", 10), ("n4", WHITE, 442, 205, "c", 10),
     # the PO-32 page: the entry of the list ochre picks, the half pad grey picks and its sound, orange's send, what a hold does
     ("g1n", OCHRE, 20, 130, "l"), ("g1v", LIGHT, 20, 151, "l", 10),
     ("g2n", GREY, 460, 66, "r"), ("g2a", LIGHT, 460, 87, "r", 10),
@@ -44,7 +48,7 @@ PLACES = [
     # the list: its head, what ochre, grey and orange do, a word on what happened, its rows and the row picked
     ("lh", BLACK, 384, 8, "c"), ("l1n", OCHRE, 194, 28, "l"), ("l1v", LIGHT, 194, 49, "l", 10),
     ("l2n", GREY, 194, 76, "l"), ("l2v", LIGHT, 194, 97, "l", 10), ("l3n", ORANGE, 194, 124, "l"), ("l3v", LIGHT, 194, 145, "l", 10),
-    ("lw", BLUE, 12, 184, "l", 10),
+    ("lw", ORANGE, 12, 184, "l", 10),
 ] + [("r%d" % i, OCHRE, 297, 42 + i * 22, "l") for i in range(7)] + [("rs", WHITE, 297, 42, "l"),
     # three twins of a name being made, that only measure
     ("nmz", WHITE, 20, 84, "l"), ("nmy", WHITE, 20, 84, "l"), ("nml", WHITE, 20, 84, "l"),
@@ -64,6 +68,8 @@ def shapes():
     out = []
     for i, x in enumerate((9.3, 145.3, 279.6, 415)):
         out.append('<g id="pl%d"><line fill="none" stroke="%s" stroke-width="20" stroke-linecap="round" x1="%s" y1="210" x2="%s" y2="210"/></g>' % (i + 1, PILL, x, round(x + 55, 1)))
+    for i, x in ((1, 9.3), (2, 145.3), (4, 415)):
+        out.append('<g id="nl%d"><line fill="none" stroke="%s" stroke-width="20" stroke-linecap="round" x1="%s" y1="210" x2="%s" y2="210"/></g>' % (i, NAME_PILLS[i], x, round(x + 55, 1)))
     for name, colour, x, way in (("ar2", BLACK, 173, -1), ("ar3", BLACK, 307, 1)):
         out.append('<g id="%s"><path fill="none" stroke="%s" stroke-width="2" d="M%d,210H%dM%d,205L%d,210L%d,215"/></g>' % (
             name, colour, x - 6 * way, x + 6 * way, x + way, x + 6 * way, x + way))

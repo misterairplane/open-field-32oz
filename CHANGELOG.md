@@ -1,5 +1,13 @@
 # What's new
 
+## Version 3 (December 28, 2026)
+
+A small update. Coming from version 1? Everything in version 2 below is new for you too.
+
+- Messages such as **lifted a** now show in red, then fade out.
+- Hold `shift` on the main screen and the choke group shows at the top left, where the morph slider was.
+- Naming a dump works like the OP-1's own naming. Click blue for ok, ochre for next, grey to cancel, and red to delete a letter.
+
 ## Version 2 (December 26, 2026)
 
 32oz can now talk to a real PO-32, moving drums around is much quicker, and every page has a new look. [The manual](manual.md) goes through all of it step by step.

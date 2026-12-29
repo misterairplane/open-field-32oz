@@ -1,6 +1,15 @@
 {
   "changes": [
     {
+      "version": 3,
+      "date": "2026-12-28",
+      "items": [
+        "Messages such as LIFTED A now show in red, then fade out.",
+        "Hold shift on the main screen and the choke group shows at the top left, where the morph slider was.",
+        "Naming a dump works like the OP-1's own naming: click blue for ok, ochre for next, grey to cancel, red to delete a letter."
+      ]
+    },
+    {
       "version": 2,
       "date": "2026-12-26",
       "items": [

@@ -864,7 +864,7 @@ static void say(char* out, u32 p, u32 v, u32 h) {
     if (p == P_OSC_FREQ) put_note(out, at, v);
 }
 
-enum { SH_PL1, SH_PL2, SH_PL3, SH_PL4, SH_AR2, SH_AR3, SH_LHB, SH_LRB, SH_CUR, SHAPES };
+enum { SH_PL1, SH_PL2, SH_PL3, SH_PL4, SH_AR2, SH_AR3, SH_LHB, SH_LRB, SH_CUR, SH_NL1, SH_NL2, SH_NL4, SHAPES };
 enum { HOLD_T4 = KNOBS };
 static struct {
     void* doc;
@@ -972,6 +972,7 @@ extern "C" void oz32_send(const Op1fBlock* now) {
 
 static void set(u32 f, const char* t) { copy(ui.want[f], t, sizeof ui.want[f]); }
 
+enum { NOTE_MS = 1000, WORD_MS = 2100, FADE_MS = 400 };       // how long a message stands, on page 10 and elsewhere, then fades
 static void say_note(const char* t, u32 ms) { ui.note = t; ui.note_ms = ms; }
 // The value a knob (1 to 3) turns on the page that is up, NONE for none
 static u32 knob_value(u32 k, u32 shift) { return ui.mode == MODE_PLAY ? PLAY_P[shift][k - 1u] : PAGE[ui.page].p[k - 1u]; }
@@ -1203,6 +1204,23 @@ static void go(u32 page) {
 }
 static void step_page(u32 back) { go(back ? (ui.page == 0u ? PAGES - 1u : ui.page - 1u) : ui.page + 1u >= (u32)PAGES ? 0u : ui.page + 1u); }
 
+// A name's keys, as the unit's own are made: ok, next, cancel, delete a letter. T1 to T4 and the four knobs' clicks alike
+static void name_key(u32 t, u32 ms) {
+    u32 len = len_of(ui.name), most = ENTRY_TYPED;
+    if (t == 0u) {
+        while (len > 0u && ui.name[len - 1u] == ' ') ui.name[--len] = 0;
+        u32 lead = 0;
+        while (ui.name[lead] == ' ') ++lead;
+        for (u32 i = 0; lead && i + lead <= len; ++i) ui.name[i] = ui.name[i + lead];
+        rename_entry(ms);
+    } else if (t == 1u) { if (ui.cursor + 1u < (len < most ? len + 1u : len)) ++ui.cursor; }
+    else if (t == 3u && len) {
+        if (ui.cursor >= len) ui.cursor = len - 1u;
+        for (u32 i = ui.cursor; i < len; ++i) ui.name[i] = ui.name[i + 1u];
+        if (ui.cursor + 1u >= len && ui.cursor) --ui.cursor;
+    }
+    if (t == 0u || t == 2u) ui.mode = MODE_LIST;
+}
 static void take_input(u32 slot, u32 ms, u32 shift) {
     Sound& s = kit[slot][ui.sel[slot] < (u32)SOUNDS ? ui.sel[slot] : 0u];
     int changed = 0;
@@ -1224,23 +1242,14 @@ static void take_input(u32 slot, u32 ms, u32 shift) {
             } else if (t == 0u) ui.mode = MODE_PLAY;
             else if (t < 3u) step_page(t == 1u);
             else if (!is_new() && list.loaded && !is_wave(list.pick)) { bare(ui.name, list.name[list.pick], ENTRY_TYPED); ui.cursor = 0; ui.mode = MODE_NAME; }
-        } else {                                  // a name, as the unit's own are made: ok, next, cancel, delete a letter
-            u32 len = len_of(ui.name), most = ENTRY_TYPED;
-            if (t == 0u) {
-                while (len > 0u && ui.name[len - 1u] == ' ') ui.name[--len] = 0;
-                u32 lead = 0;
-                while (ui.name[lead] == ' ') ++lead;
-                for (u32 i = 0; lead && i + lead <= len; ++i) ui.name[i] = ui.name[i + lead];
-                rename_entry(ms);
-            } else if (t == 1u) { if (ui.cursor + 1u < (len < most ? len + 1u : len)) ++ui.cursor; }
-            else if (t == 3u && len) {
-                if (ui.cursor >= len) ui.cursor = len - 1u;
-                for (u32 i = ui.cursor; i < len; ++i) ui.name[i] = ui.name[i + 1u];
-                if (ui.cursor + 1u >= len && ui.cursor) --ui.cursor;
-            }
-            if (t == 0u || t == 2u) ui.mode = MODE_LIST;
-        }
+        } else name_key(t, ms);
     }
+    for (u32 k = 0; k < (u32)KNOBS && ui.mode == MODE_NAME; ++k)       // shift or not, as on the unit's own
+        while (ui.mode == MODE_NAME && (clicked[k] != ui.clicks_taken[k] || shift_clicked[k] != ui.shift_clicks_taken[k])) {
+            if (clicked[k] != ui.clicks_taken[k]) ++ui.clicks_taken[k];
+            else ++ui.shift_clicks_taken[k];
+            name_key(k, ms);
+        }
     if (ui.mode == MODE_LIST && clears != ui.clears_taken && !is_new() && list.loaded) ui.asked = 1;     // shift and T4: delete, asked first
     mode_now = ui.mode;
     on_pads = ui.mode == MODE_ADVANCED && ui.page == (u32)PAGE_PO32;
@@ -1294,7 +1303,7 @@ static void take_input(u32 slot, u32 ms, u32 shift) {
     if (swap_first) say_note("swap with", ms);
     if (ui.fresh && ms - ui.fresh_ms > 2500u) ui.fresh = 0;
     if (ui.fresh) say_note("clear?", ms);
-    if (ui.note && ms - ui.note_ms > 1000u) ui.note = 0;
+    if (ui.note && ms - ui.note_ms >= (u32)NOTE_MS + FADE_MS) ui.note = 0;
     if (on_pads) { pads_input(slot, ms); on_pads = ui.mode == MODE_ADVANCED; }
     const u32 on_list = ui.mode == MODE_LIST;
     if (on_list && list.read == (u32)READ_DONE && is_new() && list.count && !layers_of(GRID)) { list.pick = list.count - 1u; pick_changed(); }
@@ -1304,7 +1313,6 @@ static void take_input(u32 slot, u32 ms, u32 shift) {
         u32 n = clicked[k];
         if (n == ui.clicks_taken[k]) continue;
         ui.clicks_taken[k] = n;
-        if (ui.mode == MODE_NAME) continue;
         if (on_list) {                            // ochre: load, or keep the pads as a new one; grey: where a load goes; orange: listen, or stop
             if (k == 1u) {
                 ui.asked = 0;
@@ -1636,6 +1644,27 @@ static void fill_pill(void* c, u32 held) {
         for (int x = 0; x < w; ++x) { u32 g = px[y * W + x] >> 5 & 63u; px[y * W + x] = red[g > (u32)WHITE ? (u32)WHITE : g]; }
     op1f_paint_block(c, X, Y, w, H, px, W, -1);
 }
+// A message going: what the page's picture holds there made darker, `level` 256 as it is, 0 black
+static void fade_box(void* c, int x, int y, int w, int h, u32 level) {
+    enum { WIDE = 210, ROWS_AT_ONCE = 6 };
+    static u16 px[WIDE * ROWS_AT_ONCE];
+    if (level >= 256u) return;
+    for (int from = 0; from < h; from += ROWS_AT_ONCE) {
+        int tall = h - from < ROWS_AT_ONCE ? h - from : (int)ROWS_AT_ONCE;
+        if (!op1f_paint_copy(c, x, y + from, w, tall, px, WIDE)) return;
+        for (int r = 0; r < tall; ++r)
+            for (int i = 0; i < w; ++i) {
+                u32 v = px[r * WIDE + i];
+                if (v) px[r * WIDE + i] = (u16)(((v >> 11) * level >> 8) << 11 | ((v >> 5 & 63u) * level >> 8) << 5 | ((v & 31u) * level >> 8));
+            }
+        op1f_paint_block(c, x, y + from, w, tall, px, WIDE, -1);
+    }
+}
+static u32 fade_level(u32 since, u32 stands) {
+    u32 age = ui.now_ms - since;
+    if (age >> 31 || age <= stands) return 256u;
+    return age >= stands + FADE_MS ? 0u : 256u - udiv((age - stands) * 256u, FADE_MS);
+}
 static void put_part(void* part, int x, int y, int wide) {   // a part of the page's moved, one of a pixel stretched
     static int m[9] = {1024, 0, 0, 0, 1024, 0, 0, 0, 1024};
     m[0] = 1024 * wide; m[6] = 1024 * x; m[7] = 1024 * y;
@@ -1651,21 +1680,26 @@ static void dress(void* c, u32 slot, u32 how, u32 shift) {
     for (u32 f = 0; f < (u32)F_COUNT; ++f) ui.want[f][0] = 0;
     shapes_up = 0;
     const u32 naming = ui.mode == MODE_NAME, view = naming ? (u32)MODE_LIST : ui.mode;
+    const u32 choking = view == MODE_PLAY && shift;                 // blue turns the choke group, shown where the morph was
     char t[28];
-    // top right, blue: what a key just did, or the morph's number while its knob turns hundredths (the rail shows it otherwise)
+    // top right: in red what a key just did, in blue the morph's number while its knob turns hundredths (the rail shows it otherwise)
     if (how & (u32)OP1F_SHOWN_OFF) copy(t, "switched off", 28);
     else if (ui.note) copy(t, ui.note, 28);
-    else if (view == MODE_PLAY && shift) {
-        copy(t, s.choke ? "choke " : "choke off", 28);
-        if (s.choke) put_num(t, 6, (int)s.choke);
-    } else if (ui.hundredths & 1u) {
+    else if ((ui.hundredths & 1u) && !choking) {
         copy(t, "morph ", 28);
         put_dec(t, 6, (int)count_of(s.morph, 10000u), ui.hundredths & 1u);
     } else t[0] = 0;
     if (view != (u32)MODE_LIST) {
-        set(view == MODE_PLAY ? F_MNT : F_AMO, t);
-        set(ui.side ? F_MAD : F_MA, "a");         // the side being edited is the light one
-        set(ui.side ? F_MB : F_MBD, "b");
+        u32 red = ui.note && !(how & (u32)OP1F_SHOWN_OFF);
+        set(view == MODE_PLAY ? red ? F_MNR : F_MNT : red ? F_AMR : F_AMO, t);
+        if (choking) {
+            copy(t, s.choke ? "choke " : "choke off", 28);
+            if (s.choke) put_num(t, 6, (int)s.choke);
+            set(F_MCK, t);
+        } else {
+            set(ui.side ? F_MAD : F_MA, "a");     // the side being edited is the light one
+            set(ui.side ? F_MB : F_MBD, "b");
+        }
     }
     const u16* vals = ui.side ? s.b : s.a;
     int name_x = 20, name_y = 12;                 // where a name being made stands
@@ -1744,7 +1778,7 @@ static void dress(void* c, u32 slot, u32 how, u32 shift) {
             op1f_paint_box(c, 284, 42 + (int)udiv((u32)(150 - tall) * first, rows - ROWS), 1, tall, COL_BLUE);
         }
         if (ui.asked) set(F_LW, "delete it?");
-        else if (ui.now_ms - list_word_ms < 2500u || tape.on) set(F_LW, list_word);
+        else if (ui.now_ms - list_word_ms < (u32)WORD_MS + FADE_MS || tape.on) set(F_LW, list_word);
         if (naming) {}
         else if (ui.asked) { pill(2, "cancel"); pill(3, "delete"); }
         else {
@@ -1756,7 +1790,8 @@ static void dress(void* c, u32 slot, u32 how, u32 shift) {
         }
     }
     if (naming) {
-        pill(0, "ok"); pill(1, "next"); pill(2, "cancel"); pill(3, "delete");
+        shapes_up |= 1u << SH_NL1 | 1u << SH_NL2 | 1u << SH_NL4;      // in the knobs' colours, as the unit's own
+        set(F_N1, "ok"); set(F_N2, "next"); pill(2, "cancel"); set(F_N4, "delete");
         copy(t, ui.name, 28);
         u32 end = ui.cursor >= len_of(ui.name);
         t[ui.cursor] = 'a';
@@ -1784,13 +1819,25 @@ static void dress(void* c, u32 slot, u32 how, u32 shift) {
         shapes_up |= 1u << SH_CUR;
         put_part(ui.shape[SH_CUR], name_x + (w > a ? w - a : 0) - 2, name_y - 3, end ? 4 : ui.name[ui.cursor] == ' ' ? 12 : (l > 0 ? l : 0) + 5);
     }
-    static const char SHAPE_ID[SHAPES][4] = {"pl1", "pl2", "pl3", "pl4", "ar2", "ar3", "lhb", "lrb", "cur"};
+    static const char SHAPE_ID[SHAPES][4] = {"pl1", "pl2", "pl3", "pl4", "ar2", "ar3", "lhb", "lrb", "cur", "nl1", "nl2", "nl4"};
     for (u32 k = 0; k < (u32)SHAPES; ++k) {
         if (!ui.shape[k]) { ui.shape[k] = op1f_node(ui.doc, SHAPE_ID[k]); ui.shape_on |= 1u << k; }
         if (ui.shape[k] && ((shapes_up ^ ui.shape_on) >> k & 1u)) op1f_show(ui.shape[k], (int)(shapes_up >> k & 1u));
     }
     ui.shape_on = shapes_up;
-    if (view != (u32)MODE_LIST) {
+    // A text set above is in the picture from the next frame on: one that has just gone or changed still stands in this
+    // one, and is painted over
+    static const char* note_drawn;
+    static u32 word_drawn;
+    if (view != (u32)MODE_LIST)
+        fade_box(c, 254, view == MODE_PLAY ? 10 : 30, 208, 20, note_drawn && note_drawn != ui.note ? 0u : ui.note ? fade_level(ui.note_ms, NOTE_MS) : 256u);
+    else {
+        u32 word = ui.want[F_LW][0] != 0;
+        fade_box(c, 10, 182, 200, 14, word_drawn && !word ? 0u : word && !ui.asked && !tape.on ? fade_level(list_word_ms, WORD_MS) : 256u);
+        word_drawn = word;
+    }
+    note_drawn = view != (u32)MODE_LIST ? ui.note : 0;
+    if (view != (u32)MODE_LIST && !choking) {
         // where the sound's last hit had it, while the value is being moved at all
         u32 last = morph_heard[slot];
         int heard = (last & 0x1ffu) == (0x100u | sel) ? (int)last >> 16 : 0;

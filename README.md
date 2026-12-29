@@ -7,7 +7,7 @@
 32oz is a pack for [open-field](https://github.com/LaP0573/open-field), on an OP-1 Field running OS 1.7.3. Install it from open-field's install page.
 
 - **[The manual](manual.md)** explains everything in plain words, step by step. It's on your OP-1 too, in the list of packs.
-- **[What's new](CHANGELOG.md)** shows what version 2 brings, with pictures.
+- **[What's new](CHANGELOG.md)** shows what versions 2 and 3 bring, with pictures.
 
 > **Look after your ears.** Some drums can get very loud: level above 83, drive, eq gain and a high q all push the sound harder. Sending to a PO-32 makes a harsh screech, like an old fax machine. Turn your OP-1 down first, and take your headphones off before you send.
 

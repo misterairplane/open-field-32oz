@@ -24,7 +24,7 @@ op1f_card_32oz_level:
 .global op1f_card_32oz
 .type op1f_card_32oz, STT_OBJECT
 op1f_card_32oz:
-    .long 0x44524143, 64, 10, 2
+    .long 0x44524143, 64, 10, 3
     .ascii "32oz"
     .fill 12, 1, 0
     .long oz32_page_frame

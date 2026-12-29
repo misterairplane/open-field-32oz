@@ -90,7 +90,7 @@ Turning a knob moves its number by whole steps: 58, 59, 60. Sometimes you want s
 
 **To get back to a whole number:** hold `shift` and click the knob twice.
 
-`blue` is a little different, because clicking it jumps between A and B. For tiny steps of the morph, hold `shift` and click `blue`. Click it again when you're done.
+`blue` is a little different, because clicking it jumps between A and B. For tiny steps of the morph, go to an edit page, hold `shift` and click `blue`. Click it again when you're done.
 
 > Changing page also switches tiny steps off.
 
@@ -258,7 +258,7 @@ On the keys, the drums go onto keys 1 to 16. The other 8 keys stay as they are.
 You can keep the 16 pads of page 9 as a set, and get them back later.
 
 - **Keep it:** on page 9, hold `ochre` for about three seconds. Or go to page 10, turn `ochre` to **+ new**, and click it. **+ new** is only there when the pads have drums on them.
-- **Give it a name:** pick it and press `T4`. Turn `blue` to move along the name and `ochre` to change the letter. `T1` is ok, `T2` goes to the next letter, `T3` cancels, and `T4` deletes a letter. A name can have 12 letters.
+- **Give it a name:** pick it and press `T4`. Turn `blue` to move along the name and `ochre` to change the letter. `T1` is ok, `T2` goes to the next letter, `T3` cancels, and `T4` deletes a letter. Clicking the four knobs does the same, in the same order. A name can have 12 letters.
 - **Delete it:** pick it, hold `shift` and press `T4`. Then press `T4` again to be sure, or `T3` to leave it.
 
 On page 9, the name under **layout** is where the pads get saved. **+ new** makes a new set, and a name saves over that one. Turn `ochre` to pick another, and click it to load it.

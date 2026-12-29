@@ -1,7 +1,7 @@
 {
   "about": "32oz: a drum synthesizer, the PO-32's voice (after libpo, Eric Lewis, MIT) in fixed point. A synth engine of level 9 with its own page (level 10): 24 drum sounds a kit, one a key, each with an A and a B side of all 21 values and a pan, a morph between them and a choke group; a play page of four values and nine more: eight that edit, each with a drawing of what it edits, and one that lays sounds out on a PO-32's sixteen pads and sends them to it as sound (a stage of level 6); a list of layouts and of a PO-32's dumps, read from WAV files or heard, as files of the pack's folder; the kits kept with each synth sound (level 7); eight factory kits as sounds of the unit's list. No place of the firmware; needs the base.",
   "name": "32oz",
-  "version": 2,
+  "version": 3,
   "interface": 1,
   "build": "build_32oz",
   "sources": [
